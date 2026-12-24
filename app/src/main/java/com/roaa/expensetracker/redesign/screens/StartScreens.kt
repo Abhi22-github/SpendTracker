@@ -124,7 +124,7 @@ fun WelcomeScreen(model: AppModel) {
 fun SetupBudgetScreen(data: AppData, model: AppModel) {
     val nav = LocalNav.current
     val presets = budgetPresets(data.settings.currency.currencyCode)
-    // Null until it is changed here, so the suggestion follows the currency
+    // Null until it is changed here. Until then the suggestion follows the currency.
     var typed by rememberSaveable { mutableStateOf<BigDecimal?>(null) }
     val amount = typed ?: data.budgetFor(data.period)?.amount ?: presets[1]
     var isPickingCurrency by remember { mutableStateOf(false) }
@@ -143,7 +143,7 @@ fun SetupBudgetScreen(data: AppData, model: AppModel) {
             { SettingRow(Icons.Outlined.DateRange, "Month starts on", value = ordinal(data.settings.monthStartDay)) { isPickingStart = true } },
         ))
     }
-    if (isPickingCurrency) CurrencySheet(data.settings.currency, { isPickingCurrency = false }) { typed = null; model.setCurrency(it) }
+    if (isPickingCurrency) CurrencySheet(data.settings.currency, { isPickingCurrency = false }) { model.setCurrency(it) }
     if (isPickingStart) MonthStartSheet(data.settings.monthStartDay, { isPickingStart = false }) { model.setMonthStart(it) }
 }
 

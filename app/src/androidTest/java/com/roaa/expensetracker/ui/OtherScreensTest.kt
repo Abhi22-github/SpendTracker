@@ -32,6 +32,20 @@ class OtherScreensTest : AppTest() {
     }
 
     @Test
+    fun chosenBudgetStaysWhenTheCurrencyIsPicked() {
+        runBlocking { prefs.saveBooleanValue(false, IS_ONBOARDING_COMPLETED) }
+        launch()
+        click("Get started")
+        listOf("₹15,000", "₹20,000", "₹30,000").forEach { see(it) }
+        click("₹30,000")
+        click(hasText("Currency"))
+        click("Use Indian rupees")
+        click("Next")
+        see("Let the app do some of the typing")
+        until { runBlocking { db.redesignDao().budgets().first() }.singleOrNull()?.amount?.toPlainString() == "30000" }
+    }
+
+    @Test
     fun themeSelectionIsSaved() {
         launch()
         clickIcon("Settings")

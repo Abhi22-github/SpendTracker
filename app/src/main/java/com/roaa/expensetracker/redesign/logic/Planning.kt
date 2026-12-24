@@ -49,7 +49,7 @@ fun parseTyped(text: String): BigDecimal? =
 
 /** Monthly budgets to start from, in amounts that fit the currency. */
 fun budgetPresets(currencyCode: String): List<BigDecimal> = when (currencyCode) {
-    "INR" -> listOf(20_000, 40_300, 60_000)
+    "INR" -> listOf(15_000, 20_000, 30_000)
     "PKR", "LKR", "NPR", "BDT", "PHP", "THB", "RUB", "EGP", "NGN", "KES" -> listOf(20_000, 40_000, 60_000)
     "JPY", "HUF" -> listOf(100_000, 200_000, 300_000)
     "KRW" -> listOf(1_000_000, 2_000_000, 3_000_000)
@@ -59,4 +59,4 @@ fun budgetPresets(currencyCode: String): List<BigDecimal> = when (currencyCode) 
 
 /** Two small amounts to pick from when money is moved to a goal. */
 fun shortcutAmounts(currencyCode: String): List<BigDecimal> =
-    budgetPresets(currencyCode).first().let { listOf(it / 20.toBigDecimal(), it / 4.toBigDecimal()) }
+    if (currencyCode == "INR") listOf(1_000.toBigDecimal(), 5_000.toBigDecimal()) else budgetPresets(currencyCode).first().let { listOf(it / 20.toBigDecimal(), it / 4.toBigDecimal()) }
