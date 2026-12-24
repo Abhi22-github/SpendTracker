@@ -3,7 +3,6 @@ package com.roaa.expensetracker.ui
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import androidx.compose.runtime.State
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -16,13 +15,20 @@ import androidx.test.rule.GrantPermissionRule
 import com.roaa.expensetracker.activity.ComposeMainActivity
 import com.roaa.expensetracker.composable.ThemeMode
 import com.roaa.expensetracker.database.AppDatabase
-import com.roaa.expensetracker.model.BudgetModelClass
+import com.roaa.expensetracker.model.BankAccountsClass
 import com.roaa.expensetracker.model.TransactionClass
+import com.roaa.expensetracker.redesign.data.AppActions
+import com.roaa.expensetracker.redesign.data.BILL_REMINDERS
+import com.roaa.expensetracker.redesign.data.FILL_USUAL_CATEGORY
+import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
+import com.roaa.expensetracker.redesign.data.MonthlyBudget
+import com.roaa.expensetracker.redesign.data.OLD_BUDGET_CONVERTED
+import com.roaa.expensetracker.redesign.data.READ_BANK_MESSAGES
+import com.roaa.expensetracker.redesign.logic.key
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import com.roaa.expensetracker.utilities.preferenceManger.*
 import com.roaa.expensetracker.utilities.toLong
 import com.roaa.expensetracker.utilities.utilityModalClass.defaultCurrency
-import com.roaa.expensetracker.utilities.utilityModalClass.defaultBank
 import dagger.hilt.android.testing.HiltAndroidRule
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -30,6 +36,7 @@ import org.junit.Before
 import org.junit.Rule
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
 /** Launches the real activity on an in-memory database with known preferences. */
@@ -41,6 +48,7 @@ abstract class AppTest {
 
     @Inject lateinit var db: AppDatabase
     @Inject lateinit var prefs: PreferenceManager
+    @Inject lateinit var actions: AppActions
 
     protected val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     protected val today: LocalDate = LocalDate.now()
@@ -51,10 +59,9 @@ abstract class AppTest {
         hilt.inject()
         runBlocking {
             prefs.saveBooleanValue(true, IS_ONBOARDING_COMPLETED)
-            prefs.saveBooleanValue(false, SHOW_EXPERIMENTAL_COMPONENTS)
-            prefs.saveBooleanValue(false, IS_ONE_DEFAULT_CATEGORY_SET)
-            prefs.saveLongValue(0, LAST_USED_EXPENSE_CATEGORY_ID)
-            prefs.saveLongValue(0, LAST_USED_INCOME_CATEGORY_ID)
+            prefs.saveBooleanValue(true, OLD_BUDGET_CONVERTED)
+            listOf(READ_BANK_MESSAGES, BILL_REMINDERS, FILL_USUAL_CATEGORY).forEach { prefs.saveBooleanValue(false, it) }
+            prefs.saveLongValue(1, MONTH_START_DAY)
             prefs.saveLongValue(0, LAST_USED_BANK_ID)
             prefs.saveThemeValue(ThemeMode.SYSTEM.toString(), THEME_MODE)
             prefs.setCurrency(defaultCurrency)
@@ -88,27 +95,22 @@ abstract class AppTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).apply(edit)
         )
         val deadline = System.currentTimeMillis() + 15_000
-        while (!splashFinished()) {
+        while (!isDrawn()) {
             check(System.currentTimeMillis() < deadline) { "App did not get past the splash screen" }
             compose.mainClock.advanceTimeByFrame()
             Thread.sleep(16)
         }
-        // The start screen is rebuilt once the stored onboarding flag arrives
         settle()
     }
 
     private fun activity() = ActivityLifecycleMonitorRegistry.getInstance()
         .getActivitiesInStage(Stage.RESUMED).filterIsInstance<ComposeMainActivity>().firstOrNull()
 
-    private val isDone = ComposeMainActivity::class.java.getDeclaredField("isDone").apply { isAccessible = true }
-
-    private fun splashFinished(): Boolean {
-        var done = false
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val activity = activity()
-            done = activity != null && (isDone.get(activity) as State<*>).value == true
-        }
-        return done
+    /** False while there is no composition yet or nothing in it. */
+    private fun isDrawn() = try {
+        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+    } catch (_: IllegalStateException) {
+        false
     }
 
     protected fun seed(id: Long, amount: String, note: String, type: String = EXPENSE, categoryId: Long = 1, day: LocalDate = today, bankId: Long = 1) =
@@ -120,11 +122,11 @@ abstract class AppTest {
 
     protected fun seedBank(id: Long, name: String, amount: String = "1000") = runBlocking {
         db.bankAccountsDao().insert(
-            defaultBank.copy(bankAccountId = id, bankName = name, accountType = "PRIMARY", initialAmount = BigDecimal(amount), currentAmount = BigDecimal(amount))
+            BankAccountsClass(id, BigDecimal(amount), BigDecimal(amount), 20250101, 0, 20250101, 0, name, 1, 24, "PRIMARY", true)
         )
     }
 
-    /** Runs the clock by hand: the wave on the budget cards never ends, so automatic idling would never finish. */
+    /** Runs the clock by hand: the loading animation never ends, so automatic idling could never finish. */
     protected fun until(condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 8_000
         while (!condition()) {
@@ -173,26 +175,15 @@ abstract class AppTest {
         settle()
     }
 
-    /** Seeds an active budget of 100 per day. */
-    protected fun seedBudget(daysBefore: Long, daysAfter: Long, method: Int = 1) = runBlocking {
-        val dates = (-daysBefore..daysAfter).map { today.plusDays(it).toLong() }
-        db.budgetDao().insertWithDayDetails(
-            BudgetModelClass(
-                0, BigDecimal(100 * dates.size), BigDecimal(100), dates.size.toLong(),
-                dates.first(), dates.last(), method, BigDecimal(80), true
-            ), dates
-        )
+    /** Types on the number pad. */
+    protected fun keys(amount: String) = amount.forEach { click(it.toString()) }
+
+    protected fun seedBudget(amount: String) = runBlocking {
+        actions.saveBudget(MonthlyBudget(YearMonth.from(today).key, BigDecimal(amount), AppActions.DEFAULT_ALERT), emptyMap())
     }
 
-    protected fun pressBack() {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { activity()!!.onBackPressedDispatcher.onBackPressed() }
-        settle()
-    }
-
-    protected fun closeSheet() = clickIcon("Close sheet")
-
-    protected fun open(screen: String) {
-        clickIcon("Menu")
-        click(screen)
+    protected fun openSettings(row: String) {
+        clickIcon("Settings")
+        click(row)
     }
 }

@@ -45,7 +45,7 @@ class AppDataSource @Inject constructor(db: AppDatabase, private val prefs: Pref
     @Suppress("UNCHECKED_CAST")
     val data: Flow<AppData> = combine(
         listOf(
-            db.transactionDao().allTransactions, db.categoryDao().allCategory, db.bankAccountsDao().allBankAccountsClass,
+            db.transactionDao().allTransactions(), db.categoryDao().allCategory, db.bankAccountsDao().allBankAccountsClass,
             dao.budgets(), dao.limits(), dao.categoryOrder(), dao.accountExtras(), dao.transactionExtras(), dao.bills(),
             dao.goals(), dao.contributions(), dao.pending(), dao.savedSearches(), settings, today,
         )

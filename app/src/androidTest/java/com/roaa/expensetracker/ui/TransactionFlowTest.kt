@@ -2,9 +2,9 @@ package com.roaa.expensetracker.ui
 
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import com.roaa.expensetracker.utilities.convertToWholeMonthName
-import com.roaa.expensetracker.utilities.getMonthFromLocalDate
+import com.roaa.expensetracker.redesign.ui.shortName
 import dagger.hilt.android.testing.HiltAndroidTest
+import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -13,24 +13,23 @@ import org.junit.Test
 
 @HiltAndroidTest
 class TransactionFlowTest : AppTest() {
-    private fun stored() = runBlocking { db.transactionDao().allTransactions.first() }
+    private fun stored() = runBlocking { db.transactionDao().allTransactions().first() }
 
     @Test
-    fun addTransactionAfterFixingEachError() {
+    fun addAsksForWhatIsMissing() {
         launch()
-        see("No Transactions found")
-        click("Add")
-        click("Save")
-        see("Please select a category")
-        click("Select Category")
+        see("Nothing spent yet")
+        clickIcon("Add transaction")
+        see("Enter an amount")
+        keys("250.50")
+        click(hasText("Choose a category"))
+        see("Find a category")
         click("Groceries")
-        click("Save")
-        see("Please enter amount")
-        type(0, "250.50")
-        click("Save")
-        see("Please provide some comment")
-        type(1, "milk")
-        click("Save")
+        click("Note")
+        type(0, "Milk")
+        click("Done")
+        click("Save ₹250.50")
+        see("₹250.50 saved in Groceries")
         see("Milk")
         with(stored().single()) {
             assertEquals("250.50", transaction.amount.toPlainString())
@@ -39,63 +38,81 @@ class TransactionFlowTest : AppTest() {
     }
 
     @Test
-    fun deleteTransactionFromDetails() {
-        seed(1, "90", "taxi")
-        launch()
-        click("Taxi")
-        see("Payment Method")
-        click("Delete")
-        see("Delete Transaction")
-        click("Confirm")
-        see("No Transactions found")
-        assertTrue(stored().isEmpty())
-    }
-
-    @Test
-    fun editTransactionFromDetails() {
-        seed(1, "90", "taxi")
-        launch()
-        click("Taxi")
-        click("Edit")
-        see("taxi")
-        type(0, "120")
-        type(1, "airport taxi")
-        click("Save")
-        see("Airport taxi")
-        assertEquals("120", stored().single().transaction.amount.toPlainString())
-    }
-
-    @Test
-    fun excludeFromBudgetSwitch() {
-        seedBudget(0, 5)
-        seed(1, "90", "taxi")
-        launch()
-        click("Taxi")
-        see("Exclude from budget")
-        click(isToggleable())
-        until { !stored().single().transaction.includeInRespectiveBudget }
-    }
-
-    @Test
-    fun addIncomeWithBankDateAndTime() {
+    fun addCanBeUndone() {
         seedBank(2, "HDFC")
         launch()
-        click("Add")
-        click("Expense")
-        click("Select Category")
-        click("Salary")
-        type(0, "5000")
-        type(1, "march pay")
+        clickIcon("Add transaction")
+        keys("90")
+        click("Bills")
         click("Cash")
         click("HDFC")
-        click(hasText("Today(", substring = true))
-        click("Time")
-        see("Select Time")
-        clickIcon("Time picker type toggle")
-        click("OK")
+        click("Save ₹90")
+        assertEquals("910", runBlocking { db.bankAccountsDao().getSingleBankAccount(2).first().currentAmount.toPlainString() })
+        click("Undo")
+        until { stored().isEmpty() }
+        assertEquals("1000", runBlocking { db.bankAccountsDao().getSingleBankAccount(2).first().currentAmount.toPlainString() })
+    }
+
+    @Test
+    fun deleteFromDetailsCanBeUndone() {
+        seed(1, "90", "Taxi")
+        launch()
+        click("Taxi")
+        clickIcon("Delete")
+        see("Delete this expense?")
+        click("Delete")
+        see("Taxi deleted")
+        assertTrue(stored().isEmpty())
+        click("Undo")
+        until { stored().size == 1 }
+        see("Taxi")
+    }
+
+    @Test
+    fun editFromDetails() {
+        seed(1, "90", "Taxi")
+        launch()
+        click("Taxi")
+        clickIcon("Edit")
+        click("Name")
+        type(0, "Airport taxi")
         click("Done")
+        see("Airport taxi")
+        clickIcon("Edit")
+        click("Amount")
+        keys("120")
         click("Save")
-        see("March pay")
+        until { stored().single().transaction.amount.toPlainString() == "120" }
+        assertEquals("Airport taxi", stored().single().transaction.note)
+    }
+
+    @Test
+    fun leaveOutOfBudgetSwitch() {
+        seedBudget("1000")
+        seed(1, "90", "Taxi")
+        launch()
+        see("₹910")
+        click("Taxi")
+        click(isToggleable() and hasText("Leave out of budget"))
+        until { !stored().single().transaction.includeInRespectiveBudget }
+        clickIcon("Back")
+        see("₹1,000")
+    }
+
+    @Test
+    fun addIncomeWithDate() {
+        seedBank(2, "HDFC")
+        launch()
+        clickIcon("Add transaction")
+        click("Income")
+        keys("5000")
+        click("More")
+        click("Salary")
+        see("HDFC")
+        click("Today")
+        click("Choose")
+        click("Save ₹5,000")
+        see("+₹5,000")
         with(stored().single()) {
             assertEquals("Income", transaction.type)
             assertEquals("HDFC", BankAccount.bankName)
@@ -103,23 +120,26 @@ class TransactionFlowTest : AppTest() {
     }
 
     @Test
-    fun widgetIntentOpensTheAddSheet() {
+    fun widgetOpensAdd() {
         launch { putExtra("SHOW_ADD_TRANSACTION", true) }
-        see("Add Transaction")
-        see("Select Category")
+        see("Enter an amount")
     }
 
     @Test
-    fun homeShowsTotalsAndMonthFilter() {
-        seed(1, "90", "taxi")
-        seed(2, "700", "bonus", type = "Income", categoryId = 13)
-        seed(3, "15", "old tea", day = today.minusMonths(1).withDayOfMonth(1))
+    fun earlierMonthIsOnTheCalendar() {
+        val before = today.minusMonths(1).withDayOfMonth(1)
+        seed(1, "90", "Taxi")
+        seed(2, "700", "Bonus", type = "Income", categoryId = 13)
+        seed(3, "15", "Old tea", day = before)
         launch()
-        see("₹700", substring = true)
-        clickIcon("Drop Down")
-        click(convertToWholeMonthName(getMonthFromLocalDate(today)))
-        val previous = getMonthFromLocalDate(today.minusMonths(1))
-        click(if (previous.endsWith(today.year.toString())) previous.substringBefore(" ") else previous)
+        see("Taxi")
+        see("+₹700")
+        gone("Old tea")
+        click("Calendar")
+        clickIcon("Choose month")
+        if (before.year < today.year) clickIcon("Previous year")
+        click(YearMonth.from(before).shortName)
         see("Old tea")
+        gone("Taxi")
     }
 }

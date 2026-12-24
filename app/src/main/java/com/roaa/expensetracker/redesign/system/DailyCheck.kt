@@ -6,8 +6,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.roaa.expensetracker.notification.workManager.BudgetExpiryWorker
-import com.roaa.expensetracker.notification.workManager.BudgetRemainderNotificationWorker
 import com.roaa.expensetracker.redesign.data.AppActions
 import com.roaa.expensetracker.redesign.data.AppDataSource
 import com.roaa.expensetracker.redesign.data.due
@@ -55,7 +53,9 @@ fun scheduleBackgroundWork(context: Context) {
     val work = WorkManager.getInstance(context)
     work.cancelUniqueWork("daily_8pm_notification")
     // WorkManager tags every request with the name of its worker class
-    listOf(BudgetExpiryWorker::class, BudgetRemainderNotificationWorker::class).forEach { work.cancelAllWorkByTag(it.java.name) }
+    listOf("BudgetExpiryWorker", "BudgetRemainderNotificationWorker").forEach {
+        work.cancelAllWorkByTag("com.roaa.expensetracker.notification.workManager.$it")
+    }
     val now = LocalDateTime.now()
     val next = now.with(CHECK_TIME).let { if (it <= now) it.plusDays(1) else it }
     val request = PeriodicWorkRequestBuilder<DailyCheck>(1, TimeUnit.DAYS)

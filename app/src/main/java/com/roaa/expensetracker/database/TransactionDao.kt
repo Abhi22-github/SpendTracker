@@ -45,6 +45,7 @@ interface TransactionDao {
     suspend fun deleteAllTransaction()
 
     /** Returns a transaction with its category and account. */
+    @Transaction
     @Query("SELECT * FROM transaction_table WHERE id = :id")
     fun getSingleTransactionWithoutFlow(id: Long): TransactionWithDetails
 
@@ -109,18 +110,22 @@ interface TransactionDao {
     ): Flow<InfoStatClass>
 
     //Relations
-    @get:Query("SELECT * FROM transaction_table ORDER BY dateWithTime DESC")
-    val allTransactions: Flow<List<TransactionWithDetails>>
+    @Transaction
+    @Query("SELECT * FROM transaction_table ORDER BY dateWithTime DESC")
+    fun allTransactions(): Flow<List<TransactionWithDetails>>
 
     /** Observes the transactions on [date] (yyyyMMdd), newest first. */
+    @Transaction
     @Query("SELECT * FROM transaction_table where date == :date ORDER BY dateWithTime DESC")
     fun getAllTransactionsForDate(date: Long): Flow<List<TransactionWithDetails>>
 
     /** Observes the transactions of an account. */
+    @Transaction
     @Query("SELECT * FROM transaction_table where bankAccountId == :bankAccountId")
     fun getAllTransactionForBankAccountId(bankAccountId: Long): Flow<List<TransactionWithDetails>>
 
     /** Observes the transactions between two dates (yyyyMMdd), newest first. */
+    @Transaction
     @Query("SELECT * FROM transaction_table where date >= :startDate AND date<= :endDate ORDER BY dateWithTime DESC")
     fun getAllTransactionsForPeriod(
         startDate: Long,
@@ -157,8 +162,9 @@ interface TransactionDao {
         includeInBudget: Boolean
     ): BigDecimal?
 
-    @get:Query("SELECT * FROM budget_table WHERE isActive = 1")
-    val getCurrentBudget: BudgetWithDayDetails?
+    @Transaction
+    @Query("SELECT * FROM budget_table WHERE isActive = 1")
+    fun getCurrentBudget(): BudgetWithDayDetails?
 
     /** Returns the day of a budget for [date] (yyyyMMdd), or null when the budget has no such day. */
     @Query("SELECT * FROM budget_day_table WHERE date == :date AND budgetId == :budgetId")
@@ -192,14 +198,14 @@ interface TransactionDao {
 
         recalculateBankBalance(transactionClass.bankAccountId, transactionClass.dateWithTime)
 
-        var currentBudget = getCurrentBudget
+        var currentBudget = getCurrentBudget()
         if (currentBudget != null) {
             if (transactionClass.date >= currentBudget.budgetSummary.budgetStartDate && transactionClass.date <= currentBudget.budgetSummary.budgetEndDate) {
                 //adding expenses to respective days
                 isBudgetPercentageReached =
                     addExpenseToBudgetDays(currentBudget, transactionClass, expense, income)
 
-                currentBudget = getCurrentBudget
+                currentBudget = getCurrentBudget()
                 when (DistributionMethod.fromNumberToObject(
                     currentBudget?.budgetSummary?.restDistributionType ?: 0
                 )) {
@@ -260,7 +266,7 @@ interface TransactionDao {
 
             //This code is only for Notification usage database read only
             val currentExpenseLocal =
-                (getCurrentBudget ?: it).budgetAllDays.fold(BigDecimal.ZERO) { acc, i ->
+                (getCurrentBudget() ?: it).budgetAllDays.fold(BigDecimal.ZERO) { acc, i ->
                     acc + i.totalExpense
                 }
             val effectivePercentageAmount = it.budgetSummary.totalBudgetAmount.divide(
@@ -405,7 +411,7 @@ interface TransactionDao {
             recalculateBankBalance(it, latestTime)
         }
 
-        var currentBudget = getCurrentBudget
+        var currentBudget = getCurrentBudget()
 
         if (currentBudget != null) {
             val budgetDates =
@@ -419,7 +425,7 @@ interface TransactionDao {
                     oldDateIncome
                 )
                 addExpenseToBudgetDays(currentBudget, transactionClass, expense, income)
-                currentBudget = getCurrentBudget
+                currentBudget = getCurrentBudget()
                 when (DistributionMethod.fromNumberToObject(
                     currentBudget?.budgetSummary?.restDistributionType ?: 0
                 )) {
@@ -457,13 +463,13 @@ interface TransactionDao {
                 true
             )
 
-        var currentBudget = getCurrentBudget
+        var currentBudget = getCurrentBudget()
         if (currentBudget != null) {
             if (transactionClass.date >= currentBudget.budgetSummary.budgetStartDate && transactionClass.date <= currentBudget.budgetSummary.budgetEndDate) {
                 //adding expenses to respective days
 
                 addExpenseToBudgetDays(currentBudget, transactionClass, expense, income)
-                currentBudget = getCurrentBudget
+                currentBudget = getCurrentBudget()
                 when (DistributionMethod.fromNumberToObject(
                     currentBudget?.budgetSummary?.restDistributionType ?: 0
                 )) {
@@ -490,13 +496,13 @@ interface TransactionDao {
 
         recalculateBankBalance(transactionClass.bankAccountId, transactionClass.dateWithTime)
 
-        var currentBudget = getCurrentBudget
+        var currentBudget = getCurrentBudget()
         if (currentBudget != null) {
             if (transactionClass.date >= currentBudget.budgetSummary.budgetStartDate && transactionClass.date <= currentBudget.budgetSummary.budgetEndDate) {
                 //adding expenses to respective days
 
                 addExpenseToBudgetDays(currentBudget, transactionClass, expense, income)
-                currentBudget = getCurrentBudget
+                currentBudget = getCurrentBudget()
                 when (DistributionMethod.fromNumberToObject(
                     currentBudget?.budgetSummary?.restDistributionType ?: 0
                 )) {
@@ -571,7 +577,7 @@ interface TransactionDao {
             recalculateBankBalance(bankAccountId, entries.maxOf { it.dateWithTime })
         }
 
-        val budget = getCurrentBudget ?: return
+        val budget = getCurrentBudget() ?: return
         val budgetDates = budget.budgetSummary.budgetStartDate..budget.budgetSummary.budgetEndDate
         val affected = transactions.filter { it.date in budgetDates }.distinctBy { it.date }
         if (affected.isEmpty()) return
@@ -585,8 +591,8 @@ interface TransactionDao {
         }
         when (DistributionMethod.fromNumberToObject(budget.budgetSummary.restDistributionType)) {
             DistributionMethod.DEFAULT -> {}
-            DistributionMethod.DISTRIBUTION -> evenDistributionLogicForBudget(getCurrentBudget)
-            DistributionMethod.SPILLOVER -> spillOverDistributionLogicForBudget(getCurrentBudget)
+            DistributionMethod.DISTRIBUTION -> evenDistributionLogicForBudget(getCurrentBudget())
+            DistributionMethod.SPILLOVER -> spillOverDistributionLogicForBudget(getCurrentBudget())
         }
     }
 }

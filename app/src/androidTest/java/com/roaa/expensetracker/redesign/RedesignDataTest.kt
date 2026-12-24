@@ -19,7 +19,10 @@ import com.roaa.expensetracker.redesign.system.Backup
 import com.roaa.expensetracker.redesign.system.RestoreResult
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import com.roaa.expensetracker.utilities.preferenceManger.PreferenceManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,8 +63,18 @@ class RedesignDataTest {
     }
 
     private suspend fun balance() = db.bankAccountsDao().allBankAccountsClass.first().single { it.bankAccountId == ACCOUNT }.currentAmount.toInt()
-    private suspend fun transactions() = db.transactionDao().allTransactions.first()
+    private suspend fun transactions() = db.transactionDao().allTransactions().first()
     private suspend fun add() = actions.add(EXPENSE, "100".toBigDecimal(), " Tea ", LocalDateTime.of(2026, 12, 24, 10, 0), 1, ACCOUNT)
+
+    @Test
+    fun readingWhileExpensesAreSavedNeverMissesACategory() = runBlocking {
+        val reader = launch(Dispatchers.IO) { while (isActive) transactions() }
+        val watcher = launch(Dispatchers.IO) { db.transactionDao().allTransactions().collect {} }
+        repeat(200) { actions.add(EXPENSE, "1".toBigDecimal(), "Tea", LocalDateTime.now(), it % 11 + 1L, ACCOUNT) }
+        reader.cancel()
+        watcher.cancel()
+        assertEquals(200, transactions().size)
+    }
 
     @Test
     fun undoPutsTheBalanceBack() = runBlocking {

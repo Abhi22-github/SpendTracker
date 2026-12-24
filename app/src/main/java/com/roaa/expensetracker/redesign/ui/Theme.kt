@@ -18,7 +18,6 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.view.WindowCompat
 import com.roaa.expensetracker.R
-import com.roaa.expensetracker.composable.isNightMode
 
 /** Colors of the new design. Orange means "do this" or "this is you", red only over a limit, delete or error. */
 @Immutable
@@ -91,7 +90,7 @@ val Manrope = FontFamily(manrope(500), manrope(600), manrope(700), manrope(800))
 val Outfit = FontFamily(Font(R.font.outfitmedium, FontWeight.Medium))
 
 @Composable
-fun RedesignTheme(dark: Boolean = isNightMode(), content: @Composable () -> Unit) {
+fun RedesignTheme(dark: Boolean, content: @Composable () -> Unit) {
     val p = if (dark) darkPalette else lightPalette
     val view = LocalView.current
     SideEffect {

@@ -6,6 +6,7 @@ import com.roaa.expensetracker.database.relations.BudgetWithDayDetails
 import com.roaa.expensetracker.inMemoryDatabase
 import com.roaa.expensetracker.model.BankAccountsClass
 import com.roaa.expensetracker.model.BankAmountCorrectionsClass
+import com.roaa.expensetracker.model.BudgetDayModelClass
 import com.roaa.expensetracker.model.BudgetModelClass
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.model.TransactionClass
@@ -13,8 +14,7 @@ import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import com.roaa.expensetracker.utilities.Constants.INCOME
 import com.roaa.expensetracker.utilities.Constants.PRIMARY
 import com.roaa.expensetracker.utilities.toLong
-import com.roaa.expensetracker.utilities.utilityModalClass.defaultBank
-import com.roaa.expensetracker.utilities.utilityModalClass.emptyBudgetDayClass
+import com.roaa.expensetracker.utilities.Constants.CASH
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -31,12 +31,15 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class DatabaseTest {
     private lateinit var db: AppDatabase
-    private lateinit var transactions: TransactionRepository
-    private lateinit var banks: BankAccountRepository
-    private lateinit var categories: CategoryRepository
-    private lateinit var budgets: BudgetRepository
-    private lateinit var budgetDays: BudgetDayRepository
+    private lateinit var transactions: TransactionDao
+    private lateinit var banks: BankAccountDao
+    private lateinit var categories: CategoryDao
+    private lateinit var budgets: BudgetDao
+    private lateinit var budgetDays: BudgetDayDao
 
+    private val defaultBank = BankAccountsClass(
+        1, BigDecimal.ZERO, BigDecimal.ZERO, 20250101, 1735689600000, 20250101, 1735689600000, "Cash", 1, 25, CASH, isActive = true
+    )
     private val today: LocalDate = LocalDate.now()
     private val opened = 1_000_000L
     private val hour = 3_600_000L
@@ -44,11 +47,11 @@ class DatabaseTest {
     @Before
     fun setUp() {
         db = inMemoryDatabase(InstrumentationRegistry.getInstrumentation().targetContext)
-        transactions = TransactionRepository(db.transactionDao())
-        banks = BankAccountRepository(db.bankAccountsDao(), db.transactionDao())
-        categories = CategoryRepository(db.categoryDao(), db.transactionDao())
-        budgets = BudgetRepository(db.budgetDao())
-        budgetDays = BudgetDayRepository(db.budgetDayDao())
+        transactions = db.transactionDao()
+        banks = db.bankAccountsDao()
+        categories = db.categoryDao()
+        budgets = db.budgetDao()
+        budgetDays = db.budgetDayDao()
         runBlocking {
             banks.insert(account(10, "1000"))
             banks.insert(account(11, "500"))
@@ -75,7 +78,7 @@ class DatabaseTest {
     private suspend fun balance(id: Long = 10) = banks.getSingleBankAccount(id).first().currentAmount
 
     private suspend fun budget(method: Int, start: LocalDate, days: Int, perDay: Int = 100): BudgetWithDayDetails {
-        budgets.insertWithDetails(budgetRow(method, start, days, perDay), dates(start, days))
+        budgets.insertWithDayDetails(budgetRow(method, start, days, perDay), dates(start, days))
         return current()
     }
 
@@ -86,7 +89,7 @@ class DatabaseTest {
         start.plusDays(days - 1L).toLong(), method, BigDecimal(80), true
     )
 
-    private suspend fun current() = budgets.getCurrentBudgetWithDays.first()!!
+    private suspend fun current() = budgets.getCurrentBudgetWithDays().first()!!
     private suspend fun dayAmounts() =
         current().budgetAllDays.sortedBy { it.date }.map { it.budgetAmount.toDouble() }
     private suspend fun day(date: LocalDate) = current().budgetAllDays.first { it.date == date.toLong() }
@@ -107,20 +110,20 @@ class DatabaseTest {
 
     @Test
     fun addEditAndDeleteKeepTheBankBalance() = runBlocking {
-        transactions.insertAndPropagateChanges(entry(1, "200"))
+        transactions.addTransactionAndPropagateChanges(entry(1, "200"))
         assertAmount("800", balance())
-        transactions.insertAndPropagateChanges(entry(2, "50", atHour = 2, type = INCOME))
+        transactions.addTransactionAndPropagateChanges(entry(2, "50", atHour = 2, type = INCOME))
         assertAmount("850", balance())
-        transactions.updateAndPropagateChanges(entry(2, "70", atHour = 2, type = INCOME))
+        transactions.updateTransactionAndPropagateChanges(entry(2, "70", atHour = 2, type = INCOME))
         assertAmount("870", balance())
-        transactions.deleteAndPropagateChanges(entry(2, "70", atHour = 2, type = INCOME))
+        transactions.deleteTransactionAndPropagateChanges(entry(2, "70", atHour = 2, type = INCOME))
         assertAmount("800", balance())
     }
 
     @Test
     fun movingATransactionUpdatesBothBanks() = runBlocking {
-        transactions.insertAndPropagateChanges(entry(1, "200"))
-        transactions.updateAndPropagateChanges(entry(1, "200", bankId = 11))
+        transactions.addTransactionAndPropagateChanges(entry(1, "200"))
+        transactions.updateTransactionAndPropagateChanges(entry(1, "200", bankId = 11))
         assertAmount("1000", balance(10))
         assertAmount("300", balance(11))
     }
@@ -128,33 +131,33 @@ class DatabaseTest {
     @Test
     fun entriesOlderThanTheAccountDoNotChangeItsBalance() = runBlocking {
         val old = entry(1, "200", atHour = -5)
-        transactions.insertAndPropagateChanges(old)
-        transactions.updateAndPropagateChanges(old.copy(amount = BigDecimal(300)))
-        transactions.deleteAndPropagateChanges(old)
+        transactions.addTransactionAndPropagateChanges(old)
+        transactions.updateTransactionAndPropagateChanges(old.copy(amount = BigDecimal(300)))
+        transactions.deleteTransactionAndPropagateChanges(old)
         assertAmount("1000", balance())
     }
 
     @Test
     fun backDatedEntryKeepsLaterEntriesInTheBalance() = runBlocking {
-        transactions.insertAndPropagateChanges(entry(1, "200", atHour = 10))
-        transactions.insertAndPropagateChanges(entry(2, "100", atHour = 5))
+        transactions.addTransactionAndPropagateChanges(entry(1, "200", atHour = 10))
+        transactions.addTransactionAndPropagateChanges(entry(2, "100", atHour = 5))
         assertAmount("700", balance())
     }
 
     @Test
     fun movingBetweenBanksUsesEachBanksOwnStartingPoint() = runBlocking {
         banks.update(account(11, "500").copy(balanceLastUpdatedTimeStamp = opened + 4 * hour))
-        transactions.insertAndPropagateChanges(entry(1, "200", atHour = 1))
-        transactions.insertAndPropagateChanges(entry(2, "100", atHour = 5))
-        transactions.updateAndPropagateChanges(entry(2, "100", atHour = 5, bankId = 11))
+        transactions.addTransactionAndPropagateChanges(entry(1, "200", atHour = 1))
+        transactions.addTransactionAndPropagateChanges(entry(2, "100", atHour = 5))
+        transactions.updateTransactionAndPropagateChanges(entry(2, "100", atHour = 5, bankId = 11))
         assertAmount("800", balance(10))
         assertAmount("400", balance(11))
     }
 
     @Test
     fun movingAnEntryBeforeTheAccountStartedRestoresTheBalance() = runBlocking {
-        transactions.insertAndPropagateChanges(entry(1, "200"))
-        transactions.updateAndPropagateChanges(entry(1, "200", atHour = -5))
+        transactions.addTransactionAndPropagateChanges(entry(1, "200"))
+        transactions.updateTransactionAndPropagateChanges(entry(1, "200", atHour = -5))
         assertAmount("1000", balance())
     }
 
@@ -181,16 +184,16 @@ class DatabaseTest {
         assertEquals(1, transactions.getListOfTotalAmountPerDayForRangeForBankAccountId(from, to, 11).first().size)
         assertEquals(1, transactions.getSpecificCategoryStatistics(2, from, to).first().transactionCount)
         assertEquals(3, transactions.getSpecificBankStatistics(10, from, to).first().transactionCount)
-        assertEquals(listOf(3L, 2L, 1L, 4L), transactions.allTransactions.first().map { it.transaction.id })
+        assertEquals(listOf(3L, 2L, 1L, 4L), transactions.allTransactions().first().map { it.transaction.id })
         assertEquals(3, transactions.getAllTransactionsForDate(to).first().size)
-        assertEquals(4, transactions.getTotalTransactionForPeriod(from, to).first().size)
-        assertEquals("Bank 11", transactions.getTransactionListForBankAccountId(11).first().single().BankAccount.bankName)
+        assertEquals(4, transactions.getAllTransactionsForPeriod(from, to).first().size)
+        assertEquals("Bank 11", transactions.getAllTransactionForBankAccountId(11).first().single().BankAccount.bankName)
 
         transactions.update(entry(1, "11"))
         transactions.delete(entry(2, "20"))
         assertAmount("11", transactions.getTotalAmountForDate(to, EXPENSE).first())
         transactions.deleteAllTransaction()
-        assertTrue(transactions.allTransactions.first().isEmpty())
+        assertTrue(transactions.allTransactions().first().isEmpty())
     }
 
     @Test
@@ -210,32 +213,32 @@ class DatabaseTest {
     @Test
     fun bankCanBeDeletedWithOrWithoutItsTransactions() = runBlocking {
         transactions.insert(entry(1, "5", bankId = 10))
-        banks.migrateTransactions(account(10, "1000"), account(11, "500"))
-        assertEquals(11L, transactions.allTransactions.first().single().transaction.bankAccountId)
-        assertEquals(listOf(11L), banks.allBankAccountsExceptCash.first().map { it.bankAccountId })
-        banks.deleteBankAccountWithTransactions(account(11, "500"))
-        assertTrue(transactions.allTransactions.first().isEmpty())
+        transactions.migrateTransactionToAnotherBankAccountAndDeleteIt(account(10, "1000"), account(11, "500"))
+        assertEquals(11L, transactions.allTransactions().first().single().transaction.bankAccountId)
+        assertEquals(listOf(11L), banks.allBankAccountsClassExceptCash.first().map { it.bankAccountId })
+        transactions.deleteBankAccountWithTransactions(account(11, "500"))
+        assertTrue(transactions.allTransactions().first().isEmpty())
         banks.update(defaultBank.copy(isActive = false))
-        assertTrue(banks.allBankAccounts.first().isEmpty())
+        assertTrue(banks.allBankAccountsClass.first().isEmpty())
         banks.delete(defaultBank)
         banks.insert(account(12, "1"))
         banks.deleteAllBankAccounts()
-        assertTrue(banks.allBankAccounts.first().isEmpty())
+        assertTrue(banks.allBankAccountsClass.first().isEmpty())
     }
 
     @Test
     fun migratingAnAccountUpdatesTheTargetBalance() = runBlocking {
-        transactions.insertAndPropagateChanges(entry(1, "200", bankId = 10))
-        transactions.insertAndPropagateChanges(entry(2, "50", atHour = 2, type = INCOME, bankId = 10))
-        transactions.insertAndPropagateChanges(entry(3, "30", bankId = 11))
-        banks.migrateTransactions(account(10, "1000"), account(11, "500"))
+        transactions.addTransactionAndPropagateChanges(entry(1, "200", bankId = 10))
+        transactions.addTransactionAndPropagateChanges(entry(2, "50", atHour = 2, type = INCOME, bankId = 10))
+        transactions.addTransactionAndPropagateChanges(entry(3, "30", bankId = 11))
+        transactions.migrateTransactionToAnotherBankAccountAndDeleteIt(account(10, "1000"), account(11, "500"))
         assertAmount("320", balance(11))
     }
 
     @Test
     fun migratingAnEmptyAccountKeepsTheTargetBalance() = runBlocking {
-        transactions.insertAndPropagateChanges(entry(1, "30", bankId = 11))
-        banks.migrateTransactions(account(10, "1000"), account(11, "500"))
+        transactions.addTransactionAndPropagateChanges(entry(1, "30", bankId = 11))
+        transactions.migrateTransactionToAnotherBankAccountAndDeleteIt(account(10, "1000"), account(11, "500"))
         assertAmount("470", balance(11))
     }
 
@@ -248,17 +251,17 @@ class DatabaseTest {
             val tomorrow = today.plusDays(1)
             budget(method, today, 3)
             val before = dayAmounts()
-            transactions.insertAndPropagateChanges(entry(1, "40", categoryId = 50))
-            transactions.insertAndPropagateChanges(entry(2, "60", tomorrow, atHour = 2, categoryId = 50, bankId = 11))
-            transactions.insertAndPropagateChanges(entry(3, "10", tomorrow, atHour = 3))
-            categories.deleteCategoryWithTransactions(pets)
-            assertEquals(listOf(3L), transactions.allTransactions.first().map { it.transaction.id })
+            transactions.addTransactionAndPropagateChanges(entry(1, "40", categoryId = 50))
+            transactions.addTransactionAndPropagateChanges(entry(2, "60", tomorrow, atHour = 2, categoryId = 50, bankId = 11))
+            transactions.addTransactionAndPropagateChanges(entry(3, "10", tomorrow, atHour = 3))
+            transactions.deleteCategoryWithTransactions(pets)
+            assertEquals(listOf(3L), transactions.allTransactions().first().map { it.transaction.id })
             assertAmount("990", balance(10))
             assertAmount("500", balance(11))
             assertAmount("0", day(today).totalExpense)
             assertAmount("10", day(tomorrow).totalExpense)
             assertEquals(before.first(), dayAmounts().first(), 0.0)
-            transactions.deleteAndPropagateChanges(entry(3, "10", tomorrow, atHour = 3))
+            transactions.deleteTransactionAndPropagateChanges(entry(3, "10", tomorrow, atHour = 3))
             assertEquals(before, dayAmounts())
         }
     }
@@ -266,8 +269,8 @@ class DatabaseTest {
     @Test
     fun deletingAnAccountWithItsTransactionsUpdatesTheBudget() = runBlocking {
         budget(3, today, 3)
-        transactions.insertAndPropagateChanges(entry(1, "40"))
-        banks.deleteBankAccountWithTransactions(account(10, "1000"))
+        transactions.addTransactionAndPropagateChanges(entry(1, "40"))
+        transactions.deleteBankAccountWithTransactions(account(10, "1000"))
         assertAmount("0", day(today).totalExpense)
         assertEquals(listOf(100.0, 200.0, 300.0), dayAmounts())
     }
@@ -282,7 +285,7 @@ class DatabaseTest {
             it.moveToNext(); assertAmount("60", BigDecimal(it.getString(0)))
             assertAmount("160", BigDecimal(it.getString(1)))
         }
-        val corrections = BankAccountCorrectionsRepository(db.dailyBalanceDao())
+        val corrections = db.dailyBalanceDao()
         val row = BankAmountCorrectionsClass(50, 20, 1, 1, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE)
         fun count() = db.query("SELECT 1 FROM bank_balance_corrections WHERE date = 2", null).use { it.count }
         corrections.insert(row)
@@ -299,19 +302,19 @@ class DatabaseTest {
         categories.insert(pets)
         categories.insert(toys)
         transactions.insert(entry(1, "5", categoryId = 50))
-        categories.migrateCategoryTransactions(pets, toys)
-        assertEquals("Toys", transactions.allTransactions.first().single().category.categoryName)
-        assertFalse(categories.allCategories.first().contains(pets))
-        categories.deleteCategoryWithTransactions(toys)
-        assertTrue(transactions.allTransactions.first().isEmpty())
+        categories.migrateTransactionToAnotherCategoryAndDeleteIt(pets, toys)
+        assertEquals("Toys", transactions.allTransactions().first().single().category.categoryName)
+        assertFalse(categories.allCategory.first().contains(pets))
+        transactions.deleteCategoryWithTransactions(toys)
+        assertTrue(transactions.allTransactions().first().isEmpty())
 
-        val bills = categories.getOnlyExpenseCategories().first().first { it.categoryName == "Bills" }
+        val bills = categories.getOnlyExpenseCategories(EXPENSE).first().first { it.categoryName == "Bills" }
         categories.update(bills.apply { isActive = false })
-        assertEquals(10, categories.getOnlyExpenseCategories().first().size)
+        assertEquals(10, categories.getOnlyExpenseCategories(EXPENSE).first().size)
         categories.delete(bills)
-        assertEquals(6, categories.getOnlyIncomeCategories().first().size)
-        categories.deleteAllTransaction()
-        assertTrue(categories.allCategories.first().isEmpty())
+        assertEquals(6, categories.getOnlyExpenseCategories(INCOME).first().size)
+        categories.deleteAllCategory()
+        assertTrue(categories.allCategory.first().isEmpty())
     }
 
     // ---- budgets ----
@@ -329,14 +332,14 @@ class DatabaseTest {
     @Test
     fun defaultBudgetTracksAddsEditsAndDeletes() = runBlocking {
         budget(1, today, 3)
-        transactions.insertAndPropagateChanges(entry(1, "40"))
+        transactions.addTransactionAndPropagateChanges(entry(1, "40"))
         assertAmount("40", day(today).totalExpense)
-        transactions.updateAndPropagateChanges(entry(1, "60", today.plusDays(1)))
+        transactions.updateTransactionAndPropagateChanges(entry(1, "60", today.plusDays(1)))
         assertAmount("0", day(today).totalExpense)
         assertAmount("60", day(today.plusDays(1)).totalExpense)
-        transactions.deleteAndPropagateChanges(entry(1, "60", today.plusDays(1)))
+        transactions.deleteTransactionAndPropagateChanges(entry(1, "60", today.plusDays(1)))
         assertAmount("0", day(today.plusDays(1)).totalExpense)
-        transactions.insertAndPropagateChanges(entry(2, "40", today.plusDays(30)))
+        transactions.addTransactionAndPropagateChanges(entry(2, "40", today.plusDays(30)))
         assertAmount("0", current().budgetAllDays.fold(BigDecimal.ZERO) { a, d -> a + d.totalExpense })
         assertEquals(listOf(100.0, 100.0, 100.0), dayAmounts())
     }
@@ -345,13 +348,13 @@ class DatabaseTest {
     fun evenDistributionSharesWhatIsLeftOverTheRemainingDays() = runBlocking {
         val start = today.minusDays(2)
         budget(2, start, 4)
-        transactions.insertAndPropagateChanges(entry(1, "40", start))
+        transactions.addTransactionAndPropagateChanges(entry(1, "40", start))
         assertEquals(listOf(100.0, 120.0, 180.0, 180.0), dayAmounts())
-        transactions.updateAndPropagateChanges(entry(1, "70", start))
+        transactions.updateTransactionAndPropagateChanges(entry(1, "70", start))
         assertEquals(listOf(100.0, 110.0, 165.0, 165.0), dayAmounts())
-        transactions.updateForBudgetSwitchAndPropagateChanges(entry(1, "70", start).copy(includeInRespectiveBudget = false))
+        transactions.updateTransactionOnlyForBudgetSwitchAndPropagateChanges(entry(1, "70", start).copy(includeInRespectiveBudget = false))
         assertAmount("0", day(start).totalExpense)
-        transactions.deleteAndPropagateChanges(entry(1, "70", start))
+        transactions.deleteTransactionAndPropagateChanges(entry(1, "70", start))
         assertEquals(200.0, dayAmounts().last(), 0.0)
     }
 
@@ -359,13 +362,13 @@ class DatabaseTest {
     fun spilloverCarriesTheRestToTheNextDayAndResetsAfterOverspending() = runBlocking {
         budget(3, today, 4)
         assertEquals(listOf(100.0, 200.0, 300.0, 400.0), dayAmounts())
-        transactions.insertAndPropagateChanges(entry(1, "40"))
+        transactions.addTransactionAndPropagateChanges(entry(1, "40"))
         assertEquals(listOf(100.0, 160.0, 260.0, 360.0), dayAmounts())
-        transactions.updateAndPropagateChanges(entry(1, "150"))
+        transactions.updateTransactionAndPropagateChanges(entry(1, "150"))
         assertEquals(listOf(100.0, 100.0, 200.0, 300.0), dayAmounts())
-        transactions.updateForBudgetSwitchAndPropagateChanges(entry(1, "150").copy(includeInRespectiveBudget = false))
+        transactions.updateTransactionOnlyForBudgetSwitchAndPropagateChanges(entry(1, "150").copy(includeInRespectiveBudget = false))
         assertEquals(listOf(100.0, 200.0, 300.0, 400.0), dayAmounts())
-        transactions.deleteAndPropagateChanges(entry(1, "150"))
+        transactions.deleteTransactionAndPropagateChanges(entry(1, "150"))
         assertEquals(listOf(100.0, 200.0, 300.0, 400.0), dayAmounts())
     }
 
@@ -373,10 +376,10 @@ class DatabaseTest {
     fun editingABudgetAddsAndRemovesDays() = runBlocking {
         for (method in 1..3) {
             db.budgetDao().deleteAllBudget()
-            budgetDays.deleteAllBudgets()
+            budgetDays.deleteAllBudgetDays()
             val old = budget(method, today, 3)
             val changed = budgetRow(method, today.plusDays(1), 4, 50).copy(budgetId = old.budgetSummary.budgetId)
-            budgets.updateWithDetails(changed, dates(today.plusDays(1), 4), old.budgetAllDays)
+            budgets.updateWithDayDetails(changed, dates(today.plusDays(1), 4), old.budgetAllDays)
             assertEquals(dates(today.plusDays(1), 4), current().budgetAllDays.map { it.date }.sorted())
             assertEquals(50.0, dayAmounts().first(), 0.0)
         }
@@ -399,22 +402,22 @@ class DatabaseTest {
         assertEquals(id, saved.budgetId)
         assertEquals(saved, db.budgetDao().getBudgetById(id))
         budgets.update(saved.copy(isActive = false))
-        assertNull(budgets.getCurrentBudgetWithDays.first())
+        assertNull(budgets.getCurrentBudgetWithDays().first())
         assertEquals(1, budgets.allBudget.first().size)
         budgets.delete(saved)
         assertNull(budgets.getBudgetWithDays(id).first())
         budgets.insert(saved)
-        budgets.deleteAllBudgets()
+        budgets.deleteAllBudget()
         assertTrue(budgets.allBudget.first().isEmpty())
 
-        val row = emptyBudgetDayClass.copy(budgetDayId = 5, date = 7)
+        val row = BudgetDayModelClass(5, 7, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0, 0, 0)
         budgetDays.insert(row)
         budgetDays.budgetSpecificDays(1, 10)
         assertEquals(1, db.budgetDayDao().budgetSpecificDays(1, 10).first().size)
         budgetDays.update(row.copy(date = 8))
-        assertEquals(8L, budgetDays.allDaysForAllBudgets.first().single().date)
+        assertEquals(8L, budgetDays.allDays.first().single().date)
         budgetDays.delete(row)
-        assertTrue(budgetDays.allDaysForAllBudgets.first().isEmpty())
+        assertTrue(budgetDays.allDays.first().isEmpty())
     }
 
     @Test
@@ -439,25 +442,25 @@ class DatabaseTest {
     @Test
     fun deletingAnExpenseKeepsTheIncomeOfThatDay() = runBlocking {
         budget(1, today, 3)
-        transactions.insertAndPropagateChanges(entry(1, "40"))
-        transactions.insertAndPropagateChanges(entry(2, "500", type = INCOME))
-        transactions.deleteAndPropagateChanges(entry(1, "40"))
+        transactions.addTransactionAndPropagateChanges(entry(1, "40"))
+        transactions.addTransactionAndPropagateChanges(entry(2, "500", type = INCOME))
+        transactions.deleteTransactionAndPropagateChanges(entry(1, "40"))
         assertAmount("500", day(today).totalIncome)
     }
 
     @Test
     fun excludedEntriesStayExcludedAfterAnotherAdd() = runBlocking {
         budget(1, today, 3)
-        transactions.insertAndPropagateChanges(entry(1, "40"))
-        transactions.updateForBudgetSwitchAndPropagateChanges(entry(1, "40").copy(includeInRespectiveBudget = false))
-        transactions.insertAndPropagateChanges(entry(2, "10", atHour = 2))
+        transactions.addTransactionAndPropagateChanges(entry(1, "40"))
+        transactions.updateTransactionOnlyForBudgetSwitchAndPropagateChanges(entry(1, "40").copy(includeInRespectiveBudget = false))
+        transactions.addTransactionAndPropagateChanges(entry(2, "10", atHour = 2))
         assertAmount("10", day(today).totalExpense)
     }
 
     @Test
     fun newBudgetIgnoresExcludedEntriesAndReturnsItsId() = runBlocking {
         transactions.insert(entry(1, "30").copy(includeInRespectiveBudget = false))
-        val id = budgets.insertWithDetails(budgetRow(1, today, 3), dates(today, 3))
+        val id = budgets.insertWithDayDetails(budgetRow(1, today, 3), dates(today, 3))
         assertEquals(current().budgetSummary.budgetId, id)
         assertAmount("0", day(today).totalExpense)
     }
@@ -465,8 +468,8 @@ class DatabaseTest {
     @Test
     fun movingAnEntryOutOfTheBudgetClearsItsOldDay() = runBlocking {
         budget(1, today, 3)
-        transactions.insertAndPropagateChanges(entry(1, "40"))
-        transactions.updateAndPropagateChanges(entry(1, "40", today.plusDays(30)))
+        transactions.addTransactionAndPropagateChanges(entry(1, "40"))
+        transactions.updateTransactionAndPropagateChanges(entry(1, "40", today.plusDays(30)))
         assertAmount("0", day(today).totalExpense)
     }
 }

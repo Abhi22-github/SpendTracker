@@ -1,10 +1,8 @@
 package com.roaa.expensetracker.ui
 
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTouchInput
-import com.roaa.expensetracker.utilities.Constants.EXPENSE
+import androidx.compose.ui.test.hasText
 import com.roaa.expensetracker.model.CategoryClass
+import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -22,95 +20,85 @@ class CategoryFlowTest : AppTest() {
 
     private fun openPets() {
         launch()
-        open("Category")
-        see("Income Category")
+        openSettings("Categories")
         click("Pets")
-        see("View Statistical analysis")
+        see("Spent this month")
     }
 
     @Test
-    fun addCategoryAfterFixingErrors() {
+    fun addCategoryWithLimit() {
         launch()
-        open("Category")
-        clickIcon("Add Category")
-        see("Choose Icon")
-        clickIcon("Test Image")
-        closeSheet()
-        gone("Choose Icon")
-        compose.onNodeWithText("Income").performTouchInput { click() }
-        compose.onNodeWithText("Expense").performTouchInput { click() }
+        openSettings("Categories")
+        click("New")
+        type(0, "Bills")
+        see("This name is already used")
+        type(0, "Hobby")
+        clickIcon("Icon 3")
+        click("₹0")
+        keys("500")
+        click("Done")
         click("Save")
-        see("Please provide the category name")
+        see("₹500 limit")
+        assertTrue("Hobby" in names())
+    }
+
+    @Test
+    fun newCategoryIsChosenInAdd() {
+        launch()
+        clickIcon("Add transaction")
+        keys("40")
+        click("More")
+        click("New category")
         type(0, "Hobby")
         click("Save")
-        see("Income Category")
-        assertTrue("Hobby" in names())
+        click("Save ₹40")
+        see("₹40 saved in Hobby")
     }
 
     @Test
     fun renameCategory() {
         seedPets()
-        seed(1, "10", "food", categoryId = 50)
+        seed(1, "10", "Food", categoryId = 50)
         openPets()
-        click("Edit")
-        see("Edit Category")
+        clickIcon("Edit category")
         type(0, "Animals")
         click("Save")
-        see("Save Changes")
-        click("Confirm")
-        see("Income Category")
-        assertTrue("Animals" in names() && "Pets" !in names())
+        see("Animals")
+        until { "Animals" in names() && "Pets" !in names() }
     }
 
     @Test
-    fun deleteCategoryKeepsItsTransactions() {
+    fun deleteCategoryMovesItsTransactions() {
         seedPets()
-        seed(1, "10", "food", categoryId = 50)
+        seed(1, "10", "Food", categoryId = 50)
         openPets()
+        clickIcon("Edit category")
+        clickIcon("Delete")
+        see("Its transaction moves to Other.")
         click("Delete")
-        see("Delete and Migrate Transactions")
-        click("Confirm")
         gone("Pets")
-        assertEquals(1, runBlocking { db.transactionDao().allTransactions.first().size })
+        see("Categories")
+        assertEquals("Other", runBlocking { db.transactionDao().allTransactions().first().single().category.categoryName })
     }
 
     @Test
-    fun deleteCategoryAndMigrate() {
+    fun keepingACategoryChangesNothing() {
         seedPets()
-        seed(1, "10", "food", categoryId = 50)
         openPets()
-        click("Delete")
-        click("Delete and Migrate Transactions")
-        click("Confirm")
-        gone("Pets")
-        val moved = runBlocking { db.transactionDao().allTransactions.first().single() }
-        assertTrue(moved.category.categoryName != "Pets")
+        clickIcon("Edit category")
+        clickIcon("Delete")
+        see("Nothing is filed under it.")
+        click("Keep it")
+        assertTrue("Pets" in names())
     }
 
     @Test
-    fun deleteCategoryWithEverything() {
+    fun detailsListTheTransactions() {
         seedPets()
-        seed(1, "10", "food", categoryId = 50)
+        seed(1, "10", "Food", categoryId = 50)
         openPets()
-        click("Delete")
-        click("Delete All")
-        click("Confirm")
-        gone("Pets")
-        assertTrue(runBlocking { db.transactionDao().allTransactions.first().isEmpty() })
-    }
-
-    @Test
-    fun shortcutsFromCategoryDetails() {
-        seedPets()
-        seed(1, "10", "food", categoryId = 50)
-        openPets()
-        click("Add Transaction")
-        see("Add a comment")
-        see("Pets")
-        closeSheet()
-        open("Category")
-        click("Pets")
-        click("View Statistical analysis")
-        see("Statistics")
+        see("1 expense")
+        click("Food")
+        see("Leave out of budget")
     }
 }

@@ -92,14 +92,10 @@ kotlin {
 dependencies {
     implementation(libs.appcompat)
     implementation(libs.androidx.material3)
-    implementation(libs.navigation.fragment)
-    implementation(libs.navigation.ui)
     implementation(libs.activity)
     implementation(libs.core.ktx)
-    implementation(libs.androidx.palette.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.material3)
-    implementation(libs.backdrop)
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
@@ -121,20 +117,15 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.core)
-    implementation(libs.commons.lang3)
-    implementation(libs.lottie)
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
-    implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.datastore)
 
-    implementation(libs.lottie.compose)
     implementation(libs.coil.compose)
-    implementation(libs.accompanist.systemuicontroller)
-    implementation(libs.androidx.constraintlayout.compose)
 
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 //firebase
@@ -165,30 +156,14 @@ dependencies {
     implementation(libs.androidx.material.icons.core)
     // Optional - Add full set of material icons
     implementation(libs.androidx.material.icons.extended)
-    // Optional - Add window size utils
-    implementation(libs.androidx.adaptive)
 
     // Optional - Integration with ViewModels
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     implementation("androidx.compose.material3:material3-window-size-class:1.3.1")
 
-    val vicoVersion = "2.0.1"
-    // For Jetpack Compose.
-    implementation("com.patrykandpatrick.vico:compose:$vicoVersion")
-
-    // For Material 3 theming in Jetpack Compose.
-    implementation("com.patrykandpatrick.vico:compose-m3:$vicoVersion")
-
-    implementation("io.github.ehsannarmani:compose-charts:0.1.2")
-    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
-    implementation("com.himanshoe:charty:2.1.0-beta03.1")
-    implementation("io.github.thechance101:chart:Beta-0.0.5")
-    implementation("com.github.murgupluoglu:flagkit-android:1.0.2")
     // For AppWidgets support
     implementation ("androidx.glance:glance-appwidget:1.0.0")
-    // For interop APIs with Material 3
-    implementation ("androidx.glance:glance-material3:1.0.0")
 }
 
 // Merged unit + instrumented coverage of hand-written code. Run after

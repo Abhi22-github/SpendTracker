@@ -1,40 +1,42 @@
 package com.roaa.expensetracker.ui
 
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasAnySibling
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.performClick
+import com.roaa.expensetracker.redesign.data.FILL_USUAL_CATEGORY
+import com.roaa.expensetracker.redesign.system.Notifier
 import com.roaa.expensetracker.utilities.preferenceManger.IS_ONBOARDING_COMPLETED
 import com.roaa.expensetracker.utilities.preferenceManger.THEME_MODE
-import com.roaa.expensetracker.utilities.toLong
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @HiltAndroidTest
 class OtherScreensTest : AppTest() {
     @Test
-    fun onboardingLeadsToTheHomeScreen() {
+    fun startLeadsToTheHomeScreen() {
         runBlocking { prefs.saveBooleanValue(false, IS_ONBOARDING_COMPLETED) }
         launch()
-        see("Take Control of Your Finances!")
-        repeat(3) { click("Next") }
-        see("Understand Your Spending Habits")
-        click("Get Started")
-        see("No Transactions found")
+        see("Know what you can spend today")
+        click("Get started")
+        see("How much can you spend in a month?")
+        click("Next")
+        see("Let the app do some of the typing")
+        click("Done")
+        see("Left to spend")
+        see("Nothing spent yet")
         until { runBlocking { prefs.getBooleanValue(IS_ONBOARDING_COMPLETED).first() } }
+        assertEquals(1, runBlocking { db.redesignDao().budgets().first() }.size)
     }
 
     @Test
     fun themeSelectionIsSaved() {
         launch()
-        open("Settings")
-        for ((index, value) in listOf(1 to "NIGHT", 0 to "LIGHT", 2 to "SYSTEM")) {
-            compose.onAllNodes(isSelectable() and hasAnySibling(hasText("System")))[index].performClick()
+        clickIcon("Settings")
+        for ((label, value) in listOf("Dark" to "NIGHT", "Light" to "LIGHT", "System" to "SYSTEM")) {
+            click(label)
             until { runBlocking { prefs.getThemeValue(THEME_MODE).first() == value } }
         }
     }
@@ -42,72 +44,58 @@ class OtherScreensTest : AppTest() {
     @Test
     fun currencyCanBeSearchedAndSelected() {
         launch()
-        open("Settings")
-        click("Currency")
-        see("Select Currency")
+        openSettings("Currency")
         type(0, "Japan")
-        click(hasText("Japan(", substring = true))
-        click("Accept")
+        click(hasText("Japan"))
+        click("Use Japanese yen")
         until { runBlocking { prefs.getCurrency().first().currencyCode == "JPY" } }
     }
 
     @Test
-    fun presetCategoryIsUsedForNewTransactions() {
+    fun usualCategoryIsFilledIn() {
+        seed(1, "40", "Lunch", categoryId = 5)
         launch()
-        open("Settings")
-        see("Preset Default Category")
-        click(isToggleable())
-        until {
-            compose.onAllNodes(hasText("Select Category")).fetchSemanticsNodes().size == 2
-        }
-        click("Select Category")
-        click("Salary")
-        click("Select Category")
-        click("Bills")
-        clickIcon("backIcon")
-        click("Add")
-        see("Bills")
+        clickIcon("Settings")
+        click(isToggleable() and hasText("Fill in a usual category"))
+        until { runBlocking { prefs.getBooleanValue(FILL_USUAL_CATEGORY).first() } }
+        clickIcon("Back")
+        clickIcon("Add transaction")
+        keys("30")
+        click("Save ₹30")
+        see("₹30 saved in Food & Drinks")
     }
 
     @Test
-    fun monthViewOpensTheTappedDay() {
-        seed(1, "40", "lunch")
+    fun searchFindsByName() {
+        seed(1, "40", "Lunch")
+        seed(2, "60", "Rent")
         launch()
-        open("Month")
-        see("-₹40")
-        see("Total Expense")
-        click(hasText("-₹40"))
-        see("Lunch")
-        pressBack()
-        see("Total Income")
+        clickIcon("Search")
+        type(0, "lun")
+        gone("Rent")
+        click("Lunch")
+        see("Leave out of budget")
     }
 
     @Test
-    fun statisticsCanBeFiltered() {
-        seedBank(2, "HDFC")
-        seed(1, "40", "lunch")
-        seed(2, "60", "rent", categoryId = 2, bankId = 2)
-        seed(3, "500", "pay", type = "Income", categoryId = 13)
+    fun insightsNameTheTopCategories() {
+        repeat(4) { seed(it + 1L, "100", "Bill $it", categoryId = 1) }
         launch()
-        open("Statistics")
-        click(hasText(",${today.year}", substring = true))
-        see("Apply")
-        click("HDFC")
-        click("Income")
-        click("Expense")
-        click("Bills")
-        click("Apply")
-        gone("Apply")
-        click(hasText(",${today.year}", substring = true))
-        click("Income")
-        click("Apply")
-        gone("Apply")
+        click("Insights")
+        see("Not enough to compare")
+        seed(5, "400", "Food", categoryId = 5)
+        seed(6, "200", "Doctor", categoryId = 7)
+        see("are 80% of", substring = true)
+        see("Everything else came to ₹200.")
+        click(hasText("Health"))
+        see("Doctor")
     }
 
     @Test
-    fun budgetReminderIntentStartsTheApp() {
-        launch { putExtra("SHOW_BUDGET", true) }
-        waitFor(hasContentDescription("Menu"))
-        assertTrue(runBlocking { db.transactionDao().allTransactions.first() }.none { it.transaction.date > today.toLong() })
+    fun budgetAlertOpensTheBudget() {
+        seedBudget("1000")
+        launch { putExtra(Notifier.EXTRA_SCREEN, Notifier.SCREEN_BUDGET) }
+        see("You are on track")
+        assertTrue(runBlocking { db.transactionDao().allTransactions().first() }.isEmpty())
     }
 }

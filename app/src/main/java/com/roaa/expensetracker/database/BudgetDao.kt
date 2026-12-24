@@ -55,15 +55,18 @@ interface BudgetDao {
     @get:Query("SELECT * FROM budget_table ORDER BY budgetId DESC")
     val allBudget: Flow<List<BudgetModelClass>>
 
-    @get:Query("SELECT * FROM budget_table WHERE isActive = 1")
-    val getCurrentBudgetWithoutFlow: BudgetWithDayDetails?
+    @Transaction
+    @Query("SELECT * FROM budget_table WHERE isActive = 1")
+    fun getCurrentBudgetWithoutFlow(): BudgetWithDayDetails?
 
     //Relations
 
-    @get:Query("SELECT * FROM budget_table WHERE isActive = 1")
-    val getCurrentBudgetWithDays: Flow<BudgetWithDayDetails?>
+    @Transaction
+    @Query("SELECT * FROM budget_table WHERE isActive = 1")
+    fun getCurrentBudgetWithDays(): Flow<BudgetWithDayDetails?>
 
     /** Observes a budget together with its days. */
+    @Transaction
     @Query("SELECT * FROM budget_table WHERE budgetId == :budgetId ")
     fun getBudgetWithDays(budgetId: Long): Flow<BudgetWithDayDetails?>
 
@@ -121,7 +124,7 @@ interface BudgetDao {
             )
             insertDays(budgetDayClass)
         }
-        var currentBudget = getCurrentBudgetWithoutFlow
+        var currentBudget = getCurrentBudgetWithoutFlow()
         if (currentBudget != null) {
             when (DistributionMethod.fromNumberToObject(
                 currentBudget?.budgetSummary?.restDistributionType ?: 0
@@ -183,7 +186,7 @@ interface BudgetDao {
         // Insert new dates (convert from Long to BudgetDayModelClass)
         insertWithDayDetails(budgetModelClass, datesToAdd)
 
-        var currentBudget = getCurrentBudgetWithoutFlow
+        var currentBudget = getCurrentBudgetWithoutFlow()
         if (currentBudget != null) {
             when (DistributionMethod.fromNumberToObject(
                 currentBudget?.budgetSummary?.restDistributionType ?: 0

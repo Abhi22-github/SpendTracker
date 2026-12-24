@@ -1,101 +1,92 @@
 package com.roaa.expensetracker.ui
 
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performSemanticsAction
+import com.roaa.expensetracker.redesign.ui.dayMonthLong
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 @HiltAndroidTest
 class BudgetFlowTest : AppTest() {
-    private fun current() = runBlocking { com.roaa.expensetracker.database.BudgetRepository(db.budgetDao()).getCurrentBudgetWithDays.first() }
+    private fun budget() = runBlocking { db.redesignDao().budgets().first() }.single()
 
     @Test
-    fun createBudgetWithOptions() {
+    fun setTheFirstBudget() {
         launch()
-        open("Budget")
-        see("No Budget Found")
-        click("Add Budget")
-        see("Setup Budget")
-        click("Create Budget")
-        see("Please enter amount")
-        type(0, "0")
-        click("Create Budget")
-        see("Please enter amount")
-        type(0, "3000")
-        click("Rest")
-        see("Choose a remaining amount distribution method")
-        click("Distribution to Only Next Day")
-        closeSheet()
-        click("Notification")
-        see("get notification when you exceed", substring = true)
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(50f) }
-        closeSheet()
-        see("Above 50.0% ")
-        click(hasText("From", substring = true))
-        click("OK")
-        click(hasText("To ->", substring = true))
-        click("OK")
-        click("Create Budget")
-        see("Budget initial amount")
-        with(current()!!.budgetSummary) {
-            assertEquals("3000", totalBudgetAmount.toPlainString())
-            assertEquals(3, restDistributionType)
-        }
+        click("Budget")
+        see("No budget yet")
+        click("Set a budget")
+        click(hasText("Monthly budget"))
+        keys("3000")
+        click("Done")
+        click("Alert me")
+        click("At 50%")
+        click(hasText("Groceries"))
+        keys("400")
+        click("Done")
+        see("Adds up to ₹400")
+        click("Save")
+        see("You are on track")
+        see("₹400 left")
+        assertEquals("3000", budget().amount.toPlainString())
+        assertEquals(50, budget().alertPercent)
     }
 
     @Test
-    fun editBudgetAsksForConfirmation() {
-        seedBudget(1, 3)
+    fun leavingWithoutSavingAsksFirst() {
+        seedBudget("5000")
         launch()
-        open("Budget")
-        see("Budget initial amount")
-        clickIcon("settings_icon")
-        see("Edit Budget")
-        type(0, "900")
-        click("Save Budget")
-        see("Change Budget")
-        click("Confirm")
-        see("Budget initial amount")
-        assertEquals("900", current()!!.budgetSummary.totalBudgetAmount.toPlainString())
+        click("Budget")
+        clickIcon("Edit budget")
+        click(hasText("Monthly budget"))
+        keys("900")
+        click("Done")
+        clickIcon("Back")
+        see("Leave without saving?")
+        click("Keep editing")
+        click("Save")
+        see("₹900")
+        assertEquals("900", budget().amount.toPlainString())
     }
 
     @Test
-    fun finishBudgetEarly() {
-        seedBudget(1, 3)
+    fun limitsAboveTheBudgetAreShown() {
+        seedBudget("300")
         launch()
-        open("Budget")
-        click("Finish Early")
-        click("Finish budget")
-        see("No Budget Found")
-        assertNull(current())
+        click("Budget")
+        clickIcon("Edit budget")
+        click(hasText("Bills"))
+        keys("400")
+        click("Done")
+        see("Adds up to ₹400, over budget")
     }
 
     @Test
-    fun overspentBudgetShowsWarningAndCalendarStates() {
-        seedBudget(3, 1)
-        seed(1, "900", "phone", day = today.minusDays(2))
-        seed(2, "20", "tea", day = today.minusDays(1))
+    fun overspentBudgetShowsOnHomeAndBudget() {
+        seedBudget("500")
+        seed(1, "900", "Phone")
         launch()
-        open("Budget")
-        see("This budget is over. You have exceeded your budget limit")
+        see("Over budget by")
+        see("₹400")
+        click("See why")
+        see("You are over budget")
     }
 
     @Test
-    fun dayViewShowsTheBudgetOfThatDay() {
-        seedBudget(1, 3)
-        seed(1, "40", "lunch")
+    fun calendarShowsTheDaysOfTheBudget() {
+        seedBudget((today.lengthOfMonth() * 100).toString())
+        seed(1, "140", "Lunch")
         launch()
-        open("Day")
+        click("Calendar")
+        see("1 over your ₹100 a day", substring = true)
+        waitFor(hasContentDescription("${today.dayMonthLong}, ₹140 spent, over budget"))
         see("Lunch")
-        see("Budget")
-        click(hasText(today.plusDays(1).dayOfMonth.toString().padStart(2, '0')))
-        see("No Transactions found")
+        val other = if (today.dayOfMonth > 1) today.minusDays(1) else today.plusDays(1)
+        clickIcon("${other.dayMonthLong}, nothing spent")
+        see("Nothing on this day.")
+        gone("Lunch")
     }
 }

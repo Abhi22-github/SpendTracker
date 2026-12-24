@@ -1,6 +1,7 @@
 package com.roaa.expensetracker.ui
 
-import com.roaa.expensetracker.utilities.preferenceManger.SHOW_EXPERIMENTAL_COMPONENTS
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -11,132 +12,127 @@ import org.junit.Test
 @HiltAndroidTest
 class BankFlowTest : AppTest() {
     private fun banks() = runBlocking { db.bankAccountsDao().allBankAccountsClassExceptCash.first() }
-    private fun transactions() = runBlocking { db.transactionDao().allTransactions.first() }
+    private fun transactions() = runBlocking { db.transactionDao().allTransactions().first() }
 
     private fun openBank(name: String) {
         launch()
-        open("Bank Accounts")
+        openSettings("Accounts")
         click(name)
-        see("View Statistical analysis")
+        see("This month")
     }
 
     @Test
-    fun addBankAfterFixingErrors() {
+    fun addAccount() {
         launch()
-        open("Bank Accounts")
-        see("No Bank Account Found")
-        clickIcon("Localized description")
-        click("Save")
-        see("Please enter bank amount")
-        type(1, "2500")
-        click("Save")
-        see("Please enter bank name")
+        openSettings("Accounts")
+        click("Add account")
+        type(0, "cash")
+        see("You already have an account with this name")
         type(0, "SBI")
+        type(1, "45a21")
+        clickIcon("Colour 3")
+        click("₹0")
+        keys("2500")
+        click("Done")
         click("Save")
-        gone("Save")
+        see("Set balance")
         see("SBI")
-        assertEquals("2500", banks().single().currentAmount.toPlainString())
+        with(banks().single()) {
+            assertEquals("2500", currentAmount.toPlainString())
+            assertEquals(3, cardColorNumber)
+        }
+        with(runBlocking { db.redesignDao().accountExtras().first() }.single()) {
+            assertEquals("4521", lastDigits)
+            assertTrue(matchMessages)
+        }
     }
 
     @Test
-    fun editBank() {
+    fun editAccount() {
         seedBank(2, "HDFC")
-        seed(1, "10", "food", bankId = 2)
+        seed(1, "10", "Food", bankId = 2)
         openBank("HDFC")
-        click("Edit")
+        clickIcon("Edit account")
         type(0, "ICICI")
-        type(1, "42")
+        click("₹990")
+        keys("42")
+        click("Done")
         click("Save")
         see("ICICI")
-        assertEquals("42", banks().single().currentAmount.toPlainString())
+        until { banks().single().currentAmount.toPlainString() == "42" }
     }
 
     @Test
-    fun deleteOnlyBank() {
+    fun deleteAccountWithoutTransactions() {
         seedBank(2, "HDFC")
-        seed(1, "10", "food", bankId = 2)
         openBank("HDFC")
+        clickIcon("Delete")
+        see("HDFC has no transactions.")
         click("Delete")
-        click("Confirm")
-        see("No Bank Account Found")
+        see("Add account")
+        until { banks().isEmpty() }
     }
 
     @Test
-    fun deleteBankAndMigrate() {
+    fun deletedAccountMovesItsTransactionsToCash() {
         seedBank(2, "HDFC")
-        seedBank(3, "SBI")
-        seed(1, "10", "food", bankId = 2)
+        seed(1, "10", "Food", bankId = 2)
         openBank("HDFC")
-        click("Delete")
-        click(deleteAndMigrate)
-        click("Confirm")
+        clickIcon("Delete")
+        see("Its transaction moves to the account you choose. Its balance goes away.")
+        click("Move and delete")
         gone("HDFC")
-        assertEquals("SBI", transactions().single().BankAccount.bankName)
+        assertEquals("Cash", transactions().single().BankAccount.bankName)
     }
 
     @Test
-    fun migrationUsesTheChosenBank() {
+    fun deletedAccountMovesItsTransactionsToTheChosenOne() {
         seedBank(2, "HDFC")
         seedBank(3, "SBI")
         seedBank(4, "Axis")
-        seed(1, "10", "food", bankId = 2)
+        seed(1, "10", "Food", bankId = 2)
         openBank("HDFC")
-        click("Delete")
-        click(deleteAndMigrate)
-        click("SBI")
+        clickIcon("Delete")
         click("Axis")
-        click("Confirm")
+        click("Move and delete")
         gone("HDFC")
         assertEquals("Axis", transactions().single().BankAccount.bankName)
     }
 
     @Test
-    fun deleteBankWithEverything() {
-        seedBank(2, "HDFC")
-        seed(1, "10", "food", bankId = 2)
-        openBank("HDFC")
-        click("Delete")
-        click("Delete All")
-        click("Confirm")
-        see("No Bank Account Found")
-        assertTrue(transactions().isEmpty())
-    }
-
-    @Test
-    fun shortcutsFromBankDetails() {
-        seedBank(2, "HDFC")
-        seed(1, "10", "food", bankId = 2)
-        openBank("HDFC")
-        click("Add Transaction")
-        see("Add a comment")
-        see("HDFC")
-        closeSheet()
-        open("Bank Accounts")
-        click("HDFC")
-        click("View Statistical analysis")
-        see("Statistics")
-    }
-
-    @Test
-    fun experimentalCardLimitIsShownWhenAddingAndEditing() {
-        runBlocking { prefs.saveBooleanValue(true, SHOW_EXPERIMENTAL_COMPONENTS) }
-        seedBank(2, "HDFC")
-        seed(1, "10", "food", bankId = 2)
+    fun setTheCashBalance() {
         launch()
-        open("Bank Accounts")
-        clickIcon("Localized description")
-        see("Card Limit")
-        closeSheet()
-        click("HDFC")
-        click("Edit")
-        see("Card Limit")
+        openSettings("Accounts")
+        see("No balance set")
+        click("Set balance")
+        keys("700")
+        click("Save")
+        see("₹700")
     }
 
-    private val deleteAndMigrate = "Delete and Migrate Transactions"
-
     @Test
-    fun openBankWithoutTransactions() {
+    fun addFromAccountDetails() {
         seedBank(2, "HDFC")
         openBank("HDFC")
+        click("Add a transaction")
+        see("Enter an amount")
+        see("HDFC")
+        keys("25")
+        click("Bills")
+        click("Save ₹25")
+        see("1 transaction")
+        assertEquals("HDFC", transactions().single().BankAccount.bankName)
+    }
+
+    @Test
+    fun matchingNeedsTheLastDigits() {
+        seedBank(2, "HDFC")
+        openBank("HDFC")
+        clickIcon("Edit account")
+        click(isToggleable() and hasText("Match bank messages"))
+        type(1, "4521")
+        click("Save")
+        see("This month")
+        until { runBlocking { db.redesignDao().accountExtras().first() }.singleOrNull()?.lastDigits == "4521" }
     }
 }
