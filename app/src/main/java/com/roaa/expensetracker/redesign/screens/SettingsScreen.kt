@@ -47,7 +47,6 @@ import com.roaa.expensetracker.redesign.Backup
 import com.roaa.expensetracker.redesign.Bills
 import com.roaa.expensetracker.redesign.Categories
 import com.roaa.expensetracker.redesign.CreatePin
-import com.roaa.expensetracker.redesign.Features
 import com.roaa.expensetracker.redesign.Goals
 import com.roaa.expensetracker.redesign.LocalNav
 import com.roaa.expensetracker.redesign.PermMessages
@@ -56,6 +55,7 @@ import com.roaa.expensetracker.redesign.data.FILL_USUAL_CATEGORY
 import com.roaa.expensetracker.redesign.data.READ_BANK_MESSAGES
 import com.roaa.expensetracker.redesign.data.day
 import com.roaa.expensetracker.redesign.data.toDateTime
+import com.roaa.expensetracker.redesign.system.canReadMessages
 import com.roaa.expensetracker.redesign.system.REMIND_DAYS_BEFORE
 import com.roaa.expensetracker.redesign.system.shareCsv
 import com.roaa.expensetracker.redesign.ui.BigButton
@@ -105,12 +105,12 @@ fun SettingsScreen(data: AppData, model: AppModel) {
             ))
         }
         Section("Helpers") {
-            RowGroup(listOfNotNull(
-                if (!Features.bankMessages) null else ({
-                    SwitchRow(Icons.AutoMirrored.Filled.Message, "Read bank messages", "You approve each one", data.settings.readMessages) {
+            RowGroup(listOf(
+                {
+                    SwitchRow(Icons.AutoMirrored.Filled.Message, "Read bank messages", "You approve each one", data.settings.readMessages && canReadMessages(context)) {
                         if (it) nav.open(PermMessages) else model.set(READ_BANK_MESSAGES, false)
                     }
-                }),
+                },
                 {
                     SwitchRow(
                         Icons.Filled.Notifications, "Bill reminders", "$REMIND_DAYS_BEFORE days before", data.settings.billReminders, onChange = setReminders

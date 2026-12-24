@@ -47,9 +47,10 @@ import com.roaa.expensetracker.utilities.Constants.EXPENSE
 
 /** Payments found in bank messages. Nothing counts until it is added here. */
 @Composable
-fun ReviewScreen(data: AppData, model: AppModel) {
+fun ReviewScreen(data: AppData, model: AppModel, change: Long) {
     val nav = LocalNav.current
-    var changing by remember { mutableStateOf<PendingExpense?>(null) }
+    // Change on the notification opens the categories right away
+    var changing by remember { mutableStateOf(data.pending.firstOrNull { it.id == change }) }
     var choosing by remember { mutableStateOf<PendingExpense?>(null) }
     val money = money
     val list = data.pending
@@ -126,9 +127,3 @@ private suspend fun addPending(model: AppModel, pending: PendingExpense, account
     val id = model.actions.addPending(pending, accountId) ?: return
     model.show("${money.format(pending.amount)} saved") { model.actions.deleteById(id); model.actions.reopenPending(pending.id) }
 }
-
-/** Accounts whose last digits fit the message, compared over as many digits as the message has. */
-private fun AppData.accountsFor(pending: PendingExpense): List<Long> = accountExtras.values.filter {
-    it.matchMessages && it.lastDigits.isNotEmpty() && pending.accountDigits.isNotEmpty() &&
-        (it.lastDigits.endsWith(pending.accountDigits) || pending.accountDigits.endsWith(it.lastDigits))
-}.map { it.bankAccountId }.filter { account(it) != null }

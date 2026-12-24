@@ -55,7 +55,6 @@ import com.roaa.expensetracker.R
 import com.roaa.expensetracker.redesign.Add
 import com.roaa.expensetracker.redesign.AppModel
 import com.roaa.expensetracker.redesign.EditBudget
-import com.roaa.expensetracker.redesign.Features
 import com.roaa.expensetracker.redesign.LocalNav
 import com.roaa.expensetracker.redesign.Review
 import com.roaa.expensetracker.redesign.Search
@@ -115,8 +114,8 @@ fun HomeTab(data: AppData, model: AppModel) {
                 BigButton("See why", Modifier.weight(1f), ButtonKind.Second) { model.tab.value = Tab.Budget }
             }
         }
-        if (Features.bankMessages && data.pending.isNotEmpty()) item { PendingBanner(data) }
-        if (data.transactions.isEmpty()) item { FirstDay() } else if (!status.isOver) item { WeekCard(data) }
+        if (data.pending.isNotEmpty()) item { PendingBanner(data) }
+        if (data.transactions.isEmpty()) item { FirstDay(data.settings.readMessages) } else if (!status.isOver) item { WeekCard(data) }
         items(days, key = { (day, _) -> day.toEpochDay() }) { (day, list) ->
             Column {
                 GroupHeader(day.relative(data.today), money.format(list.spent()), if (status.isOver) 16 else 14)
@@ -193,7 +192,7 @@ private fun OverCard(status: BudgetStatus, today: LocalDate) = HeroCard(palette.
 private fun PendingBanner(data: AppData) {
     val nav = LocalNav.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.soft).clickable { nav.open(Review) }
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.soft).clickable { nav.open(Review()) }
             .heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically
     ) {
@@ -233,12 +232,12 @@ private fun WeekCard(data: AppData) = Panel {
 }
 
 @Composable
-private fun FirstDay() {
+private fun FirstDay(readsMessages: Boolean) {
     val nav = LocalNav.current
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource(if (palette.isDark) R.drawable.redesign_whale_dark else R.drawable.redesign_whale), null, Modifier.size(248.dp, 187.dp))
         Txt("Nothing spent yet", Modifier.padding(top = 16.dp), 20, 700)
-        val fromBank = if (Features.bankMessages) ", or wait for one from your bank" else ""
+        val fromBank = if (readsMessages) ", or wait for one from your bank" else ""
         Txt("Add your first expense$fromBank.", Modifier.padding(top = 4.dp, bottom = 20.dp), 14, color = palette.muted, align = TextAlign.Center)
         BigButton("Add an expense", Modifier.fillMaxWidth()) { nav.open(Add()) }
     }

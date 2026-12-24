@@ -47,6 +47,12 @@ data class AppData(
     val period: Period = Period.containing(today, settings.monthStartDay)
     private val byDay: Map<LocalDate, List<TransactionWithDetails>> = transactions.groupBy { it.day }
 
+    /** Accounts whose last digits fit the message, compared over as many digits as both have. The only account always fits. */
+    fun accountsFor(pending: PendingExpense): List<Long> = accounts.singleOrNull()?.let { listOf(it.bankAccountId) } ?: accountExtras.values.filter {
+        it.matchMessages && it.lastDigits.isNotEmpty() && pending.accountDigits.isNotEmpty() &&
+            (it.lastDigits.endsWith(pending.accountDigits) || pending.accountDigits.endsWith(it.lastDigits))
+    }.map { it.bankAccountId }.filter { account(it) != null }
+
     fun periodOf(month: YearMonth) = Period(month, settings.monthStartDay)
     fun on(day: LocalDate): List<TransactionWithDetails> = byDay[day].orEmpty()
     fun inPeriod(period: Period) = transactions.filter { it.day in period }

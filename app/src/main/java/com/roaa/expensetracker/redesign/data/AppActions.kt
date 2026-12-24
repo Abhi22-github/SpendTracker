@@ -5,7 +5,9 @@ import com.roaa.expensetracker.database.AppDatabase
 import com.roaa.expensetracker.model.BankAccountsClass
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.model.TransactionClass
+import com.roaa.expensetracker.redesign.logic.BankPayment
 import com.roaa.expensetracker.redesign.logic.Period
+import com.roaa.expensetracker.redesign.logic.categoryHint
 import com.roaa.expensetracker.redesign.logic.dailyAmount
 import com.roaa.expensetracker.redesign.logic.nextDue
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
@@ -186,6 +188,23 @@ class AppActions @Inject constructor(private val db: AppDatabase, private val pr
     }
 
     // Bank messages
+
+    /** Keeps [payment] until it is added or skipped. Null when the same one was found before. */
+    suspend fun addFound(payment: BankPayment, message: String, at: Instant, data: AppData): PendingExpense? {
+        val expenses = data.categories.filter { it.categoryType == EXPENSE }
+        val used = data.transactions.firstOrNull { it.transaction.type == EXPENSE && it.transaction.note.equals(payment.shop, ignoreCase = true) }
+        val hint = categoryHint(payment.shop)
+        val category = expenses.firstOrNull { it.categoryId == dao.categoryOfShop(payment.shop) }
+            ?: expenses.firstOrNull { it.categoryId == used?.category?.categoryId }
+            ?: expenses.firstOrNull { it.categoryName == hint }
+            ?: expenses.firstOrNull { it.categoryName == "Other" }
+            ?: expenses.firstOrNull() ?: return null
+        val pending = PendingExpense(
+            0, payment.amount, payment.shop, message.trim(), payment.digits, at.epochSecond / SECONDS_PER_MINUTE, category.categoryId, PendingStatus.NEW.name
+        )
+        val id = dao.insert(pending)
+        return if (id == -1L) null else pending.copy(id = id)
+    }
 
     suspend fun addPending(pending: PendingExpense, accountId: Long): Long? = db.withTransaction {
         if (dao.closePending(pending.id, PendingStatus.ADDED.name) == 0) return@withTransaction null

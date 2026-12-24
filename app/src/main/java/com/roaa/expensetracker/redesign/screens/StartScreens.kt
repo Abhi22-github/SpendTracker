@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.roaa.expensetracker.R
 import com.roaa.expensetracker.redesign.AppModel
 import com.roaa.expensetracker.redesign.CreatePin
-import com.roaa.expensetracker.redesign.Features
 import com.roaa.expensetracker.redesign.LocalNav
 import com.roaa.expensetracker.redesign.Main
 import com.roaa.expensetracker.redesign.PermMessages
@@ -74,6 +73,7 @@ import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.bottomGap
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
+import com.roaa.expensetracker.redesign.ui.rememberMessagePermission
 import com.roaa.expensetracker.redesign.ui.rememberReminderSwitch
 import com.roaa.expensetracker.utilities.preferenceManger.IS_ONBOARDING_COMPLETED
 import java.math.BigDecimal
@@ -160,12 +160,12 @@ fun SetupHelpScreen(data: AppData, model: AppModel) {
     }) {
         PageTitle("Let the app do some of the typing", "All of these are optional and live in Settings.")
         Picture(R.drawable.onboarding_4, Color(0xFFF1CD9B), Color(0xFFD3AE7C), 240.dp)
-        RowGroup(listOfNotNull(
-            if (!Features.bankMessages) null else ({
+        RowGroup(listOf(
+            {
                 SwitchRow(
                     Icons.AutoMirrored.Filled.Message, "Read bank messages", "Finds expenses. You approve each one.", data.settings.readMessages
                 ) { if (it) nav.open(PermMessages) else model.set(READ_BANK_MESSAGES, false) }
-            }),
+            },
             {
                 SwitchRow(
                     Icons.Filled.Notifications, "Bill reminders", "$REMIND_DAYS_BEFORE days before rent, EMI and bills",
@@ -203,8 +203,7 @@ fun PermMessagesScreen(model: AppModel) {
                 { SettingRow(Icons.Filled.Check, "You approve each expense", "Nothing is saved by itself", onClick = null) },
             ))
         }
-        // The permission itself comes with the part that reads messages, see Features
-        BigButton("Continue", Modifier.fillMaxWidth()) { model.set(READ_BANK_MESSAGES, true); nav.back() }
+        BigButton("Continue", Modifier.fillMaxWidth(), onClick = rememberMessagePermission(model, nav::back))
         BigButton("Not now", Modifier.fillMaxWidth(), ButtonKind.Quiet, onClick = nav::back)
     }
 }

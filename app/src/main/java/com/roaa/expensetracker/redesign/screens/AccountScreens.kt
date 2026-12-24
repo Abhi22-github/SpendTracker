@@ -50,7 +50,6 @@ import com.roaa.expensetracker.redesign.AccountDetail
 import com.roaa.expensetracker.redesign.Add
 import com.roaa.expensetracker.redesign.AppModel
 import com.roaa.expensetracker.redesign.EditAccount
-import com.roaa.expensetracker.redesign.Features
 import com.roaa.expensetracker.redesign.LocalNav
 import com.roaa.expensetracker.redesign.data.AppData
 import com.roaa.expensetracker.redesign.data.day
@@ -239,7 +238,7 @@ fun EditAccountScreen(data: AppData, model: AppModel, id: Long) {
         ) { name = it.take(MAX_TEXT) }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AmountField("Balance today", shown, Modifier.weight(1f), "Set to zero") { balance = it ?: BigDecimal.ZERO }
-            if (Features.bankMessages) Field(
+            Field(
                 "Account ends in", digits, "Last 2 to 4 digits", Modifier.weight(1f), keyboard = KeyboardOptions(keyboardType = KeyboardType.Number)
             ) { digits = it.filter(Char::isDigit).take(MAX_DIGITS) }
         }
@@ -260,7 +259,7 @@ fun EditAccountScreen(data: AppData, model: AppModel, id: Long) {
                 }
             }
         }
-        if (Features.bankMessages) RowGroup(listOf {
+        RowGroup(listOf {
             SwitchRow(Icons.AutoMirrored.Filled.Message, "Match bank messages", "Needs the last digits above", match && canMatch, canMatch) { match = it }
         })
     }

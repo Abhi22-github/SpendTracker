@@ -20,7 +20,7 @@ enum class Tab { Home, Calendar, Budget, Insights }
 @Serializable data object Main : Route
 
 @Serializable data class Add(val categoryId: Long = 0, val accountId: Long = 0, val day: Long = 0) : Route
-@Serializable data object Review : Route
+@Serializable data class Review(val change: Long = 0) : Route
 @Serializable data class Transaction(val id: Long) : Route
 @Serializable data object Search : Route
 /** [month] is yyyyMM. */

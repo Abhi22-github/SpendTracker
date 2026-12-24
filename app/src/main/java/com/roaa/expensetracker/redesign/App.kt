@@ -147,7 +147,8 @@ private fun OpenFromOutside(model: AppModel, nav: Nav, isReady: Boolean) {
     LaunchedEffect(target, isReady) {
         if (!isReady || target == null) return@LaunchedEffect
         nav.home()
-        when (target) {
+        when (target?.substringBefore(':')) {
+            Notifier.SCREEN_REVIEW -> nav.open(Review(target?.substringAfter(':', "")?.toLongOrNull() ?: 0))
             AppModel.OPEN_ADD -> nav.open(Add())
             Notifier.SCREEN_BILLS -> nav.open(Bills)
             Notifier.SCREEN_BUDGET -> model.tab.value = Tab.Budget
@@ -171,7 +172,7 @@ private fun NavGraphBuilder.screens(model: AppModel, nav: Nav) {
     }
     composable<Main> { Tabs(model) }
     composable<Add> { entry -> WithData(model) { AddScreen(it, model, entry.toRoute()) } }
-    composable<Review> { WithData(model) { ReviewScreen(it, model) } }
+    composable<Review> { entry -> WithData(model) { ReviewScreen(it, model, entry.toRoute<Review>().change) } }
     composable<Transaction> { entry -> WithData(model) { TransactionScreen(it, model, entry.toRoute<Transaction>().id) } }
     composable<Search> { WithData(model) { SearchScreen(it, model) } }
     composable<CategoryDetail> { entry -> WithData(model) { CategoryDetailScreen(it, entry.toRoute()) } }

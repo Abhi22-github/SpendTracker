@@ -18,6 +18,7 @@ import com.roaa.expensetracker.activity.ComposeMainActivity
 import com.roaa.expensetracker.redesign.data.AppActions
 import com.roaa.expensetracker.redesign.data.AppData
 import com.roaa.expensetracker.redesign.data.Bill
+import com.roaa.expensetracker.redesign.data.PendingExpense
 import com.roaa.expensetracker.redesign.data.due
 import com.roaa.expensetracker.redesign.logic.BudgetStatus
 import com.roaa.expensetracker.redesign.logic.Period
@@ -33,6 +34,7 @@ import java.math.RoundingMode
 import javax.inject.Inject
 
 private enum class Channel(val id: String, val title: String, val importance: Int) {
+    EXPENSES("bank_messages", "New expenses", NotificationManager.IMPORTANCE_DEFAULT),
     BILLS("bills", "Bills", NotificationManager.IMPORTANCE_DEFAULT),
     LIMITS("limits", "Limits", NotificationManager.IMPORTANCE_DEFAULT),
     SUMMARY("monthly_summary", "Monthly summary", NotificationManager.IMPORTANCE_LOW),
@@ -42,6 +44,23 @@ fun canNotify(context: Context) = Build.VERSION.SDK_INT < Build.VERSION_CODES.TI
     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
 class Notifier @Inject constructor(@ApplicationContext private val context: Context, private val lock: AppLock) {
+
+    /** Add saves it right away when the account is certain. Otherwise it opens the app to choose one. */
+    fun newExpense(pending: PendingExpense, data: AppData) {
+        val id = pendingId(pending.id)
+        val category = data.category(pending.categoryId)?.categoryName.orEmpty()
+        post(
+            Channel.EXPENSES, id, "${data.money.format(pending.amount)} at ${pending.shop}", "Add it to $category?", SCREEN_REVIEW
+        ) {
+            val account = data.accountsFor(pending).singleOrNull()
+            addAction(0, "Add", if (account != null) pendingAction(PendingActionReceiver.ADD, pending, account) else open(id, SCREEN_REVIEW))
+            addAction(0, "Change", open(id + CHANGE_OFFSET, "$SCREEN_REVIEW:${pending.id}"))
+            addAction(0, "Skip", pendingAction(PendingActionReceiver.SKIP, pending, 0))
+        }
+    }
+
+    /** Takes the notification away once the expense was added or skipped inside the app. */
+    fun closeExpense(id: Long) = NotificationManagerCompat.from(context).cancel(pendingId(id))
 
     fun billDue(bill: Bill, data: AppData) {
         val id = BILL_IDS + bill.id.toInt()
@@ -88,18 +107,26 @@ class Notifier @Inject constructor(@ApplicationContext private val context: Cont
         if (!canNotify(context)) return
         val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(NotificationChannel(channel.id, channel.title, channel.importance))
-        val open = Intent(context, ComposeMainActivity::class.java).putExtra(EXTRA_SCREEN, screen)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val hidden = NotificationCompat.Builder(context, channel.id).setSmallIcon(R.drawable.notification_icon)
             .setContentTitle("Expense Tracker").setContentText(channel.title).build()
         val builder = NotificationCompat.Builder(context, channel.id).setSmallIcon(R.drawable.notification_icon)
             .setContentTitle(title).setContentText(text).setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(context, id, open, FLAGS))
+            .setContentIntent(open(id, screen))
             // Amounts stay off the lock screen while the app is locked too
             .setVisibility(if (lock.isOn.value) NotificationCompat.VISIBILITY_PRIVATE else NotificationCompat.VISIBILITY_PUBLIC)
             .setPublicVersion(hidden)
         manager.notify(id, builder.apply(more).build())
     }
+
+    private fun open(requestCode: Int, screen: String) = PendingIntent.getActivity(
+        context, requestCode, Intent(context, ComposeMainActivity::class.java).putExtra(EXTRA_SCREEN, screen)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), FLAGS
+    )
+
+    private fun pendingAction(name: String, pending: PendingExpense, accountId: Long) = PendingIntent.getBroadcast(
+        context, pendingId(pending.id), Intent(context, PendingActionReceiver::class.java).setAction(name)
+            .putExtra(PendingActionReceiver.PENDING, pending.id).putExtra(PendingActionReceiver.ACCOUNT, accountId), FLAGS
+    )
 
     private fun action(name: String, bill: Bill, notificationId: Int) = PendingIntent.getBroadcast(
         context, notificationId, Intent(context, BillActionReceiver::class.java).setAction(name)
@@ -112,6 +139,11 @@ class Notifier @Inject constructor(@ApplicationContext private val context: Cont
         const val SCREEN_BILLS = "bills"
         const val SCREEN_BUDGET = "budget"
         const val SCREEN_INSIGHTS = "insights"
+        /** Followed by ":id" to change the category of that expense. */
+        const val SCREEN_REVIEW = "review"
+        private const val EXPENSE_IDS = 1_000_000
+        private const val CHANGE_OFFSET = 1_000_000_000
+        fun pendingId(id: Long) = EXPENSE_IDS + id.toInt()
         private const val SUMMARY_ID = 100
         private const val BILL_IDS = 10_000
         private const val LIMIT_IDS = 20_000

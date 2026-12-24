@@ -55,6 +55,7 @@ interface RedesignDao {
     @Query("UPDATE pending_expense SET categoryId = :to WHERE categoryId = :from") suspend fun movePendingToCategory(from: Long, to: Long)
 
     @Upsert suspend fun save(shop: ShopCategory)
+    @Query("SELECT categoryId FROM shop_category WHERE shop = :shop") suspend fun categoryOfShop(shop: String): Long?
     @Query("DELETE FROM shop_category WHERE categoryId = :id") suspend fun forgetShopsOf(id: Long)
 
     @Query("SELECT * FROM saved_search ORDER BY id DESC") fun savedSearches(): Flow<List<SavedSearch>>

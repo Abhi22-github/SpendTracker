@@ -23,7 +23,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -73,6 +76,16 @@ class AppModel @Inject constructor(
             actions.convertOldBudget(first.today, first.settings.monthStartDay)
             actions.moveLeftover(source.data.first())
             deleteUnusedReceipts(context, first.transactionExtras.values)
+        }
+    }
+
+    init {
+        launch {
+            var open = emptySet<Long>()
+            data.filterNotNull().map { d -> d.pending.map { it.id }.toSet() }.distinctUntilChanged().collect { now ->
+                (open - now).forEach(notifier::closeExpense)
+                open = now
+            }
         }
     }
 
