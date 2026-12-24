@@ -99,6 +99,7 @@ class TransactionsViewModel @Inject constructor(
     }
 
 
+    /** Saves a new transaction from the form, using today when no date is chosen. The values are not checked here. */
     fun validateAndPrepareTransactionData(
         selectedType: String,
         selectedCategoryId: Long,
@@ -120,6 +121,7 @@ class TransactionsViewModel @Inject constructor(
     }
 
 
+    /** Builds a transaction from the form values and adds it, updating the balance and budget. */
     private fun storeFormDataInDatabase(
         expense: String,
         amount: String,
@@ -146,10 +148,12 @@ class TransactionsViewModel @Inject constructor(
         viewModelScope.launch { transactionRepository.insertAndPropagateChanges(modal) }
     }
 
+    /** Updates a transaction and the balances and budget days it affects. */
     fun updateFormDataInDatabase(transactionClass: TransactionClass) {
         viewModelScope.launch { transactionRepository.updateAndPropagateChanges(transactionClass) }
     }
 
+    /** Saves whether a transaction counts towards the budget. */
     fun updateForBudgetSwitchDataInDatabase(transactionClass: TransactionClass) {
         viewModelScope.launch {
             transactionRepository.updateForBudgetSwitchAndPropagateChanges(
@@ -158,6 +162,7 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
+    /** Remembers the selected date. */
     fun saveSelectedDate(date: Long) {
         this.selectedDate = date
     }
@@ -165,6 +170,7 @@ class TransactionsViewModel @Inject constructor(
     val allTransactions: Flow<List<TransactionWithDetails>>
         get() = transactionRepository.allTransactions
 
+    /** Observes the transactions between two dates (yyyyMMdd), newest first. */
     fun getTotalTransactionForPeriod(
         startDate: Long,
         endDate: Long
@@ -173,6 +179,7 @@ class TransactionsViewModel @Inject constructor(
     }
 
 
+    /** Loads the income total between two dates (yyyyMMdd) into the UI state. */
     fun getTotalIncomeForRange(startDate: Long, endDate: Long) {
         viewModelScope.launch {
             loading()
@@ -187,6 +194,7 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
+    /** Loads the expense total between two dates (yyyyMMdd) into the UI state. */
     fun getTotalExpenseForRange(startDate: Long, endDate: Long) {
         viewModelScope.launch {
             loading()
@@ -200,6 +208,7 @@ class TransactionsViewModel @Inject constructor(
     }
 
 
+    /** Observes the expense or income total between two dates (yyyyMMdd). */
     fun getTotalAmountByDateRangeAndCategoryType(
         startDate: Long, endDate: Long, categoryType: String
     ): Flow<TotalAmountClass> {
@@ -208,6 +217,11 @@ class TransactionsViewModel @Inject constructor(
         )
     }
 
+    /**
+     * Observes the expense or income total between two dates (yyyyMMdd).
+     *
+     * @param budgetStatus true to count only transactions included in the budget, false for the excluded ones
+     */
     fun getTotalAmountByDateRangeCategoryTypeAndBudgetStatus(
         startDate: Long, endDate: Long, categoryType: String, budgetStatus: Boolean
     ): Flow<TotalAmountClass> {
@@ -217,6 +231,7 @@ class TransactionsViewModel @Inject constructor(
     }
 
 
+    /** Loads expense and income per day between two dates (yyyyMMdd) into the UI state. */
     fun getListOfTotalAmountPerDayForRange(
         startDate: Long, endDate: Long
     ) {
@@ -230,12 +245,14 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
+    /** Observes expense and income per day between two dates (yyyyMMdd). */
     fun getListOfTotalAmountPerDayForRangeForCompose(
         startDate: Long, endDate: Long
     ): Flow<List<TotalExpenseIncomeClass>> {
         return transactionRepository.getListOfTotalAmountPerDayForRange(startDate, endDate)
     }
 
+    /** Observes expense and income of one account per day between two dates (yyyyMMdd). */
     fun getListOfTotalAmountPerDayForRangeForComposeForBankAccountId(
         startDate: Long, endDate: Long, bankAccountId: Long
     ): Flow<List<TotalExpenseIncomeClass>> {
@@ -246,6 +263,7 @@ class TransactionsViewModel @Inject constructor(
         )
     }
 
+    /** Deletes a transaction and updates the account balance and active budget. */
     fun deleteSingleTransaction(transactionClass: TransactionClass) {
         viewModelScope.launch {
             loading()
@@ -255,6 +273,7 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
+    /** Loads the transactions on [date] (yyyyMMdd) into the UI state. */
     fun getAllTransactionsForDate(date: Long) {
         viewModelScope.launch {
             loading()
@@ -267,11 +286,13 @@ class TransactionsViewModel @Inject constructor(
     }
 
 
+    /** Observes the transactions on [date] (yyyyMMdd), newest first. */
     fun getAllTransactionsForDateCompose(date: Long): Flow<List<TransactionWithDetails>> {
 
         return transactionRepository.getAllTransactionsForDate(date)
     }
 
+    /** Loads the expense total for [date] (yyyyMMdd) into the UI state. */
     fun getTotalExpenseAmountForDate(date: Long) {
         viewModelScope.launch {
             loading()
@@ -289,37 +310,44 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
+    /** Observes the transactions of an account. */
     fun getTransactionsListForBankAccountId(bankAccountId: Long): Flow<List<TransactionWithDetails>> {
         return transactionRepository.getTransactionListForBankAccountId(bankAccountId)
     }
 
+    /** Observes the expense total for [date] (yyyyMMdd). */
     fun getTotalExpenseAmountForDateCompose(date: Long): Flow<BigDecimal> {
         return transactionRepository.getTotalAmountForDate(date, EXPENSE)
     }
 
+    /** Observes the income total for [date] (yyyyMMdd). */
     fun getTotalIncomeAmountForDateCompose(date: Long): Flow<BigDecimal> {
         return transactionRepository.getTotalAmountForDate(date, INCOME)
     }
 
+    /** Observes the expense total for [date] (yyyyMMdd), leaving out the latest expense. */
     fun getTotalExpenseAmountForDateExcludingLastCompose(date: Long): Flow<BigDecimal> {
         return transactionRepository.getTotalAmountForDateExcludingLast(date, EXPENSE)
     }
 
+    /** Stores how many days [currentSelectedDate] is from today. */
     fun setCurrentSelectedDate(currentSelectedDate: LocalDate?) {
         _currentSelectedDate.value = diffBetCurrentAndGivenDate(currentSelectedDate)
         this.currentSelectedDate = _currentSelectedDate
     }
 
+    /** Returns the number of days between today and the given date, always as a positive number. */
     fun diffBetCurrentAndGivenDate(currentSelectedDate: LocalDate?): Int {
         return if (todaysDate.compareTo(currentSelectedDate) > 0) {
             -ChronoUnit.DAYS.between(todaysDate, currentSelectedDate).toInt()
-        } else if (todaysDate.compareTo(currentSelectedDate) > 0) {
+        } else if (todaysDate.compareTo(currentSelectedDate) < 0) {
             ChronoUnit.DAYS.between(todaysDate, currentSelectedDate).toInt()
         } else {
             0
         }
     }
 
+    /** Observes the number of transactions and the totals of a category between two dates (yyyyMMdd). */
     fun getSpecificCategoryStatistics(
         categoryId: Long,
         startDate: Long,
@@ -328,6 +356,7 @@ class TransactionsViewModel @Inject constructor(
         return transactionRepository.getSpecificCategoryStatistics(categoryId, startDate, endDate)
     }
 
+    /** Observes the number of transactions and the totals of an account between two dates (yyyyMMdd). */
     fun getSpecificBankStatistics(
         bankId: Long,
         startDate: Long,
@@ -336,14 +365,17 @@ class TransactionsViewModel @Inject constructor(
         return transactionRepository.getSpecificBankStatistics(bankId, startDate, endDate)
     }
 
+    /** Sets the UI state to loading. */
     fun loading() {
         _uiState.value = UiState.Loading
     }
 
+    /** Sets the UI state to success. */
     fun completed() {
         _uiState.value = UiState.Success
     }
 
+    /** Sets the UI state to an error. */
     fun error(error: Throwable) {
         _uiState.value = UiState.Error(error.toString())
     }

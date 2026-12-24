@@ -21,31 +21,37 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 class RepositoryModule() {
+    /** Provides the transaction repository. */
     @Provides
     fun provideTransactionRepository(transactionDao: TransactionDao): TransactionRepository {
         return TransactionRepository(transactionDao)
     }
 
+    /** Provides the category repository. */
     @Provides
-    fun provideCategoryRepository(categoryDao: CategoryDao): CategoryRepository {
-        return CategoryRepository(categoryDao)
+    fun provideCategoryRepository(categoryDao: CategoryDao, transactionDao: TransactionDao): CategoryRepository {
+        return CategoryRepository(categoryDao, transactionDao)
     }
 
+    /** Provides the bank account repository. */
     @Provides
-    fun provideBankAccountRepository(bankAccountDao: BankAccountDao): BankAccountRepository {
-        return BankAccountRepository(bankAccountDao)
+    fun provideBankAccountRepository(bankAccountDao: BankAccountDao, transactionDao: TransactionDao): BankAccountRepository {
+        return BankAccountRepository(bankAccountDao, transactionDao)
     }
 
+    /** Provides the bank balance corrections repository. */
     @Provides
     fun provideBankAccountDailyBalanceRepository(bankAccountCorrectionsDao: BankAccountCorrectionsDao): BankAccountCorrectionsRepository {
         return BankAccountCorrectionsRepository(bankAccountCorrectionsDao)
     }
 
+    /** Provides the budget repository. */
     @Provides
     fun provideBudgetRepository(budgetDao: BudgetDao): BudgetRepository {
         return BudgetRepository(budgetDao)
     }
 
+    /** Provides the budget day repository. */
     @Provides
     fun provideBudgetDayRepository(budgetDayDao: BudgetDayDao): BudgetDayRepository {
         return BudgetDayRepository(budgetDayDao)

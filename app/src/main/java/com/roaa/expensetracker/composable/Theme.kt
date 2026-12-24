@@ -351,6 +351,7 @@ val unspecified_scheme = ColorFamily(
     Color.Unspecified, Color.Unspecified, Color.Unspecified, Color.Unspecified
 )
 
+/** Builds the fallback dark color scheme from the app's seed color. */
 fun darkColorScheme(): ColorScheme {
     val palette = CorePalette.contentOf(colorSeedTry.toArgb())
 
@@ -387,6 +388,7 @@ fun darkColorScheme(): ColorScheme {
     )
 }
 
+/** Builds the fallback light color scheme from the app's seed color. */
 fun lightColorScheme(): ColorScheme {
     val palette = CorePalette.contentOf(colorSeedTry.toArgb())
 
@@ -423,6 +425,7 @@ fun lightColorScheme(): ColorScheme {
     )
 }
 
+/** App theme. Uses the wallpaper colors on Android 12+ when [dynamicColor] is on, otherwise the app's own palette. */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -468,6 +471,7 @@ fun ExpenseTrackerTheme(
 
 }
 
+/** Makes the status bar transparent and picks icon colors that stay readable on the current theme. */
 @Composable
 fun SetStatusBarColor(isDarkTheme: Boolean) {
     val systemUiController = rememberSystemUiController()
@@ -478,6 +482,7 @@ fun SetStatusBarColor(isDarkTheme: Boolean) {
 }
 
 
+/** Saves [mode] as the theme preference and syncs the theme. */
 suspend fun switchTheme(context: Context, mode: ThemeMode) {
     context.dataStore.edit {
         it[THEME_MODE] = mode.toString()
@@ -485,6 +490,10 @@ suspend fun switchTheme(context: Context, mode: ThemeMode) {
     syncTheme(context)
 }
 
+/**
+ * Reads the saved theme mode, blocking the caller. It currently applies nothing, because the system-wide
+ * switch is disabled.
+ */
 fun syncTheme(context: Context) {
     val currentValue = runBlocking { context.dataStore.data.first() }
     val mode = runBlocking {
@@ -496,6 +505,7 @@ fun syncTheme(context: Context) {
    // changeThemeSystemWide(mode)
 }
 
+/** Returns whether the dark theme should be used: the saved preference, or the system setting when none is chosen. */
 @Composable
 fun isNightMode(preferencesViewModel: PreferencesViewModel = hiltViewModel()): Boolean {
     val themeMode by preferencesViewModel.getThemeMode.collectAsState(ThemeMode.SYSTEM)
@@ -507,6 +517,7 @@ fun isNightMode(preferencesViewModel: PreferencesViewModel = hiltViewModel()): B
     return p
 }
 
+/** Placeholder for applying the theme through AppCompat. The implementation is commented out, so this does nothing. */
 fun changeThemeSystemWide(mode: String) {
 //    when (mode) {
 //        ThemeMode.LIGHT.toString() -> {

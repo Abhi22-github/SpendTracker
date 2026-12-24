@@ -61,6 +61,7 @@ private val BottomAxisValueFormatter = CartesianValueFormatter { context, x, _ -
 private val MarkerValueFormatter = DefaultCartesianMarker.ValueFormatter.default()
 private val RangeProvider = CartesianLayerRangeProvider.auto()
 
+/** Line chart of the amount per day, on a logarithmic scale. */
 @Composable
 fun LineChart(
     modifier: Modifier = Modifier,
@@ -131,6 +132,7 @@ fun LineChart(
     )
 }
 
+/** Line chart with sample data. */
 @Composable
 fun LineChartTest(
     modifier: Modifier = Modifier,
@@ -202,6 +204,7 @@ fun LineChartTest(
     )
 }
 
+/** Line across the chart marking [budgetAmount]. */
 @Composable
 private fun rememberHorizontalLine(
     budgetAmount: BigDecimal,
@@ -229,6 +232,7 @@ private fun rememberHorizontalLine(
     }
 }
 
+/** Line chart of the budget usage over time against [totalBudgetAmount]. */
 @Composable
 fun LineChartBudgetTotalUsage(
     modifier: Modifier = Modifier,

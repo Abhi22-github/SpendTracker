@@ -84,6 +84,7 @@ import com.roaa.expensetracker.composable.utils.ActionTypes
 import com.roaa.expensetracker.composable.utils.DistributionMethod
 import com.roaa.expensetracker.database.relations.BudgetWithDayDetails
 import com.roaa.expensetracker.hilt.AllViewModel
+import com.roaa.expensetracker.notification.workManager.cancelBudgetSchedule
 import com.roaa.expensetracker.notification.workManager.scheduleBudgetExpiryStatus
 import com.roaa.expensetracker.notification.workManager.scheduleBudgetReminder
 import com.roaa.expensetracker.utilities.DecimalFilterTransformation
@@ -99,6 +100,7 @@ import com.roaa.expensetracker.utilities.utilityModalClass.emptyBudgetDayClass
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
+/** Screen for creating a budget or editing an existing one, depending on [type]. */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun BudgetSetupScreen(
@@ -138,7 +140,7 @@ fun BudgetSetupScreen(
             emptyBudgetClass, listOf(emptyBudgetDayClass)
         )
     }
-    Scaffold(topBar = {
+    Scaffold(containerColor = Color.Transparent, topBar = {
         TopBar(
             title = title,
             showDelete = false,
@@ -156,6 +158,7 @@ fun BudgetSetupScreen(
     }
 }
 
+/** Connects the budget form to the view models, asking for confirmation before an existing budget is changed. */
 @Composable
 fun BudgetContentController(
     isBudgetSet: Boolean,
@@ -274,6 +277,11 @@ fun BudgetContentController(
     }
 }
 
+/**
+ * Saves the budget and schedules its end reminder and expiry, replacing those of its previous end date.
+ *
+ * The expiry is scheduled once the budget is saved, because a new budget only gets its id then.
+ */
 fun SaveBudgetDetailsInDatabase(
     context: Context,
     budgetWithSummary: BudgetWithDayDetails,
@@ -288,6 +296,11 @@ fun SaveBudgetDetailsInDatabase(
     keyboardController: SoftwareKeyboardController?,
     focusManager: FocusManager,
 ) {
+    val appContext = context.applicationContext
+    val previousBudget = budgetWithSummary.budgetSummary
+    if (previousBudget.budgetId != 0L) {
+        cancelBudgetSchedule(appContext, previousBudget.budgetEndDate.toLocalDate())
+    }
     viewModel.budgetViewModel.createObjectAndStoreIt(
         budgetWithSummary,
         totalAmountForMonth.toBigDecimal(),
@@ -298,17 +311,19 @@ fun SaveBudgetDetailsInDatabase(
         restDistributionValue,
         notificationUsageValue,
         getValidDatesListFromLong(budgetStartDate.toLocalDate(), budgetEndDate.toLocalDate())
-    )
+    ) { budgetId ->
+        scheduleBudgetExpiryStatus(appContext, budgetEndDate.toLocalDate(), budgetId)
+    }
     scheduleBudgetReminder(context, budgetEndDate.toLocalDate())
-    scheduleBudgetExpiryStatus(
-        context,
-        budgetEndDate.toLocalDate(),
-        budgetWithSummary.budgetSummary.budgetId
-    )
     focusManager.clearFocus()
     keyboardController?.hide()
 }
 
+/**
+ * Budget form: total amount, start and end date, distribution method and notification percentage.
+ *
+ * @param isBudgetSet whether to fill the form in from [budgetWithSummary]
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomSheetBudgetContent(
@@ -651,6 +666,7 @@ fun BottomSheetBudgetContent(
     }
 }
 
+/** Returns the keyboard height without the navigation bar. */
 @Composable
 fun getImePadding(): Dp {
     val imeHeight = WindowInsets.ime.getBottom(LocalDensity.current)

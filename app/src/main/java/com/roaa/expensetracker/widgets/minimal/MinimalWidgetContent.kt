@@ -28,6 +28,7 @@ import androidx.glance.layout.size
 import com.roaa.expensetracker.R
 import com.roaa.expensetracker.activity.ComposeMainActivity
 
+/** Content of the home screen widget. Tapping it opens the app to add a transaction. */
 @Composable
 @GlanceComposable
 fun MinimalWidgetContent() {

@@ -70,6 +70,7 @@ import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.utilities.currentYear
 
 
+/** Chip showing [text] that hides itself and calls [onDismiss] when tapped. */
 @Composable
 fun DateInputChip(
     text: String,
@@ -104,6 +105,7 @@ fun DateInputChip(
 
 //type 1 -> CategoryList
 //type 2 -> expense/Income
+/** Category menu with the selected category highlighted. */
 @Composable
 fun DropDownMenu(
     modifier: Modifier = Modifier,
@@ -145,6 +147,7 @@ fun DropDownMenu(
     }
 }
 
+/** Bank account menu with the selected account highlighted. */
 @Composable
 fun DropDownMenuForBankAccounts(
     menuExpanded: Boolean,
@@ -187,6 +190,7 @@ fun DropDownMenuForBankAccounts(
     }
 }
 
+/** Menu for choosing which category receives migrated transactions, with the selected one highlighted. */
 @Composable
 fun DropDownMenuForCategory(
     menuExpanded: Boolean,
@@ -229,6 +233,7 @@ fun DropDownMenuForCategory(
     }
 }
 
+/** Sample summary card with fixed values, tinted with [color]. */
 @Composable
 fun SummaryCard(color: Color) {
     Card(
@@ -434,6 +439,7 @@ fun SummaryCard(color: Color) {
     }
 }
 
+/** Menu of actions for a bank account: make primary, edit or delete. */
 @Composable
 fun DropDownBankAccountOption(
     menuExpanded: Boolean,
@@ -491,6 +497,7 @@ fun DropDownBankAccountOption(
 }
 
 
+/** Loading spinner centred in the available space. */
 @Composable
 fun CircularProgress(modifier: Modifier = Modifier) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -498,6 +505,7 @@ fun CircularProgress(modifier: Modifier = Modifier) {
     }
 }
 
+/** Filter chip for a "label,year" [text]. The year is left out when it is the current one. */
 @Composable
 fun ChipsForFilter(
     index: Int, selectedIndexForFilterChip: Int, text: String, selectChip: (Int) -> Unit
@@ -525,6 +533,7 @@ fun ChipsForFilter(
         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh))
 }
 
+/** Filter chip for a bank account. */
 @Composable
 fun BankChips(
     bankAccountsClass: BankAccountsClass,
@@ -560,6 +569,7 @@ fun BankChips(
         colors = FilterChipDefaults.filterChipColors())
 }
 
+/** Filter chip for a category type, such as expense or income. */
 @Composable
 fun CategoryTypeChips(
     index: Int,
@@ -596,6 +606,7 @@ fun CategoryTypeChips(
         colors = FilterChipDefaults.filterChipColors())
 }
 
+/** Filter chip for a category. */
 @Composable
 fun CategoryChips(
     categoryClass: CategoryClass,
@@ -630,6 +641,7 @@ fun CategoryChips(
 }
 
 
+/** Row with the edit and delete buttons of a details sheet. */
 @Composable
 fun ViewItemBottomRow(
     modifier: Modifier = Modifier,

@@ -14,18 +14,20 @@ class BudgetRepository @Inject constructor(private val budgetDao: BudgetDao) {
     val getCurrentBudgetWithDays: Flow<BudgetWithDayDetails?> = budgetDao.getCurrentBudgetWithDays
     val allBudget: Flow<List<BudgetModelClass>> = budgetDao.allBudget
 
-    // creating a method to insert the data to our database.
+    /** Adds a budget without its days and returns its id. */
     suspend fun insert(budgetModelClass: BudgetModelClass): Long {
         return budgetDao.insert(budgetModelClass)
     }
 
+    /** Adds a budget with one day per date and returns its id. */
     suspend fun insertWithDetails(
         budgetModelClass: BudgetModelClass,
         validDatesListFromLong: List<Long>
-    ) {
-        budgetDao.insertWithDayDetails(budgetModelClass, validDatesListFromLong)
+    ): Long {
+        return budgetDao.insertWithDayDetails(budgetModelClass, validDatesListFromLong)
     }
 
+    /** Updates a budget and brings its days in line with the new dates. */
     suspend fun updateWithDetails(
         budgetModelClass: BudgetModelClass,
         validDatesListFromLong: List<Long>,
@@ -34,22 +36,23 @@ class BudgetRepository @Inject constructor(private val budgetDao: BudgetDao) {
         budgetDao.updateWithDayDetails(budgetModelClass, validDatesListFromLong,validDatesListFromPreviousBudget)
     }
 
+    /** Observes a budget together with its days. */
     fun getBudgetWithDays(budgetId: Long): Flow<BudgetWithDayDetails?> {
         return budgetDao.getBudgetWithDays(budgetId)
     }
 
 
-    // creating a method to update data in database.
+    /** Updates a budget without changing its days. */
     suspend fun update(budgetModelClass: BudgetModelClass) {
         budgetDao.update(budgetModelClass)
     }
 
-    // creating a method to delete the data in our database.
+    /** Deletes a budget. */
     suspend fun delete(budgetModelClass: BudgetModelClass) {
         budgetDao.delete(budgetModelClass)
     }
 
-    // below is the method to delete all the category.
+    /** Deletes every budget. */
     suspend fun deleteAllBudgets() {
         budgetDao.deleteAllBudget()
     }

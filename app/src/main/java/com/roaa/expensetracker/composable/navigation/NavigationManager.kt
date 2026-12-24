@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavOptions
 
 class NavigationManager(val navController: NavController) {
+    /** Opens [screen], reusing it when it is already on top. */
     fun navigateTo(screen: Destinations) {
         val navOptions = NavOptions.Builder()
             //.setPopUpTo(RootScreen.MainScreen, inclusive = false) // Pop up to MainScreen
@@ -28,6 +29,7 @@ class NavigationManager(val navController: NavController) {
 //        navController.navigate(screen, navOptions)
 //    }
 
+    /** Goes back one screen. */
     fun navigateBack() {
         navController.popBackStack()
     }

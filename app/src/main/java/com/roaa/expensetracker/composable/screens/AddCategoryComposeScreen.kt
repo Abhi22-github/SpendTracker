@@ -93,6 +93,7 @@ import com.roaa.expensetracker.utilities.DeleteAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+/** Screen for adding a category, or editing one when [categoryId] is not 0. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -119,7 +120,7 @@ fun AddCategory(
     }
 
     ExpenseTrackerTheme {
-        Scaffold(topBar = {
+        Scaffold(containerColor = Color.Transparent, topBar = {
             TopBar(
                 title = if (categoryId == 0L) "Add Category" else "Edit Category",
                 showDelete = showDeleteButton,
@@ -207,6 +208,7 @@ fun AddCategory(
 }
 
 
+/** Category form: type, icon and name. */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -414,6 +416,11 @@ fun ScaffoldContentDetails(
 
 }
 
+/**
+ * Saves the category from the form and then calls [backButtonClick].
+ *
+ * @param selectedType position of the chosen type in the expense/income switch
+ */
 fun storeCategoryData(
     categoryId: Long,
     categoryName: String,
@@ -436,6 +443,7 @@ fun storeCategoryData(
 }
 
 
+/** Runs [block] in a separate layer, so blend modes only affect what it draws. */
 fun ContentDrawScope.drawWithLayer(block: ContentDrawScope.() -> Unit) {
     with(drawContext.canvas.nativeCanvas) {
         val checkPoint = saveLayer(null, null)
@@ -444,6 +452,7 @@ fun ContentDrawScope.drawWithLayer(block: ContentDrawScope.() -> Unit) {
     }
 }
 
+/** Sliding switch between the text options in [items]. */
 @Composable
 fun TextSwitch(
     modifier: Modifier = Modifier,
@@ -546,6 +555,7 @@ fun TextSwitch(
     }
 }
 
+/** Sliding switch styled for two text options. */
 @Composable
 fun TwoOptionTextSwitch(
     modifier: Modifier = Modifier,
@@ -643,6 +653,7 @@ fun TwoOptionTextSwitch(
     }
 }
 
+/** Sliding switch styled for three text options. */
 @Composable
 fun ThreeOptionTextSwitch(
     modifier: Modifier = Modifier,

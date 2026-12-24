@@ -23,6 +23,11 @@ import com.roaa.expensetracker.utilities.utilityModalClass.DeleteActionsModelCla
 import java.math.BigDecimal
 import java.time.LocalDate
 
+/**
+ * Pairs each day with its totals for a bar chart, using 0 for days without data.
+ *
+ * @return the chart entries and the highest expense
+ */
 fun createListForBarGraph(
     dateList: List<Pair<String, Long>>, map: Map<Long, TotalExpenseIncomeClass>
 ): Pair<List<BarChartExpenseModel>, BigDecimal> {
@@ -48,6 +53,7 @@ val colorList = listOf(
     color1, color2, color3, color4, color5, color6, color7
 )
 
+/** Converts daily totals to two chart series, expense and income, labelled by day. Decimals are dropped. */
 fun convertDataToSeries(
     allDays: List<LocalDate>,
     totalValuesPerDayForMonthMap: HashMap<Long, Pair<BigDecimal, BigDecimal>>

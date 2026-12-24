@@ -106,6 +106,7 @@ val radioButtonColors
         MaterialTheme.colorScheme.surface
     )
 
+/** Settings screen. */
 @Composable
 fun SettingsScreen(
     rootNavController: NavHostController,
@@ -118,6 +119,7 @@ fun SettingsScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopBar(
                 title = "Settings",
@@ -133,6 +135,7 @@ fun SettingsScreen(
 val startEndPadding = 16.dp
 val topBottomPadding = 0.dp
 
+/** Settings list: theme, currency, default categories and experimental features. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreenContent(
@@ -613,6 +616,7 @@ fun SettingsScreenContent(
     }
 }
 
+/** Searchable currency list, starting at [defaultCurrency]. */
 @Composable
 fun WorldCurrencyChooserContent(
     defaultCurrency: CurrencyClass,
@@ -626,6 +630,7 @@ fun WorldCurrencyChooserContent(
     var searchValue by remember { mutableStateOf("") }
     val scrollState = rememberLazyListState()
 
+    /** Scrolls to [index], limited to the items in the list. */
     fun safeScroll(index: Int) {
         val lastIndex = scrollState.layoutInfo.totalItemsCount - 1
         val target = index.coerceIn(0, lastIndex)
@@ -778,6 +783,7 @@ fun WorldCurrencyChooserContent(
     }
 }
 
+/** Adds one selectable currency row to the list. */
 private fun LazyListScope.itemsCurrency(
     currencyClass: CurrencyClass,
     selected: Boolean,

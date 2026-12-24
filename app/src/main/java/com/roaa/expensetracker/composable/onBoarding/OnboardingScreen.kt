@@ -48,6 +48,7 @@ import com.roaa.expensetracker.model.uiDataModels.OnboardingContent
 import com.roaa.expensetracker.utilities.onboardingPageContentList
 import kotlinx.coroutines.launch
 
+/** Introduction pages shown to new users. */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun OnboardingScreen(
@@ -134,6 +135,7 @@ fun OnboardingScreen(
     }
 }
 
+/** One introduction page with its illustration and text. */
 @Composable
 fun IntroPages(pageContent: OnboardingContent, page: Int, pagerState: PagerState) {
     val color by animateColorAsState(pageContent.color)
@@ -192,6 +194,7 @@ fun IntroPages(pageContent: OnboardingContent, page: Int, pagerState: PagerState
     }
 }
 
+/** Dot for one introduction page, wider when [selected]. */
 @Composable
 fun PageIndicator(modifier: Modifier = Modifier, selected: Boolean) {
     val width by animateDpAsState(if (selected) 16.dp else 8.dp, animationSpec = tween(400))

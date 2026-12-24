@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.composable.screens
 
+import com.roaa.expensetracker.composable.glass.GlassDefaults
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -142,6 +143,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 
+/** Earlier statistics screen with sample data. Not used by the navigation. */
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -173,6 +175,7 @@ fun StatisticsScreen(
         handleBackNavigation(navigationManager)
     }
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopBar(
                 title = "Statistics",
@@ -381,6 +384,7 @@ fun StatisticsScreen(
 }
 
 
+/** Sample category row with fixed values, tinted with [color]. */
 @Composable
 fun CategoryStatEntry(modifier: Modifier = Modifier, color: Color) {
     Box(
@@ -454,6 +458,7 @@ private fun CategoryStatEntryPreview() {
 }
 
 
+/** Statistics screen with totals and charts for the chosen filters. */
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "UnusedBoxWithConstraintsScope")
 @Composable
@@ -551,6 +556,7 @@ fun StatisticsScreenTest(
         handleBackNavigation(navigationManager)
     }
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopBar(
                 title = "Statistics",
@@ -894,6 +900,7 @@ fun StatisticsScreenTest(
 
 }
 
+/** One category row with its share of the total. */
 @Composable
 fun CategoryStatEntryTest(
     modifier: Modifier = Modifier, categorySummaryClass: CategorySummaryClass
@@ -987,7 +994,11 @@ fun CategoryStatEntryTest(
 }
 
 
-//Filter Bottom sheet
+/**
+ * Sheet for filtering the statistics by date, account, type and category.
+ *
+ * Changes are kept in the sheet until the user applies them.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterBottomSheet(
@@ -1043,7 +1054,12 @@ fun FilterBottomSheet(
         }
         selectedDuration = getDayDifference(startDate.toLocalDate(), endDate.toLocalDate())
     }
-    ModalBottomSheet(onDismissRequest = closeBottomSheet, sheetState = bottomSheetState) {
+    ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
+        onDismissRequest = closeBottomSheet,
+        sheetState = bottomSheetState
+    ) {
         FilterBottomSheetContent(
             Modifier
                 .navigationBarsPadding()
@@ -1081,6 +1097,7 @@ fun FilterBottomSheet(
     }
 }
 
+/** Content of [FilterBottomSheet]. All state is passed in. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun FilterBottomSheetContent(

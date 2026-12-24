@@ -6,7 +6,7 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
-// Get localised float divider (',' or '.')
+/** Returns the decimal separator of the current locale, such as '.' or ','. */
 fun getFloatDivider(): String {
     val numberFormat: NumberFormat = NumberFormat.getNumberInstance(Locale.getDefault())
 
@@ -18,6 +18,12 @@ fun getFloatDivider(): String {
     return formattedValue.substring(1, 2)
 }
 
+/**
+ * Formats [value] as currency for the current locale.
+ *
+ * @param trimDecimalPlaces whether to shorten large amounts with a K, M, B or T style suffix
+ * @param forceShowAfterDot whether to always show decimals, up to five by default
+ */
 fun numberFormat(
     context: Context,
     value: BigDecimal,

@@ -75,6 +75,7 @@ import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
 
+/** Swipeable month calendar with daily totals. Tapping a day opens it. */
 @Composable
 fun MonthViewScreen(
     navController: NavController,
@@ -183,12 +184,14 @@ fun MonthViewScreen(
     }
 }
 
+/** Returns the first day of the month on [page], where [initialPage] is the current month. */
 private fun calculateMonthStartDate(page: Int, initialPage: Int): LocalDate {
     val initialDate = LocalDate.now().withDayOfMonth(1)
     val monthsOffset = (page - initialPage).toLong()
     return initialDate.plusMonths(monthsOffset)
 }
 
+/** Calendar grid of one month, with the totals of each day. */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun MonthView(
@@ -260,6 +263,11 @@ fun MonthView(
 
 enum class Position { FIRSTROW, FIRSTCOLUMN, REST; }
 
+/**
+ * One calendar day with its expense and income.
+ *
+ * @param pair expense and income of the day, or null when there are none
+ */
 @Composable
 fun DayCell(
     date: LocalDate,
@@ -408,6 +416,7 @@ fun DayCell(
     }
 }
 
+/** Labelled total of the selected month. */
 @Composable
 fun MonthStatCard(
     modifier: Modifier = Modifier,

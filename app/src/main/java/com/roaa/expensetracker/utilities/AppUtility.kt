@@ -16,6 +16,7 @@ import java.util.Currency
 import java.util.Locale
 
 
+/** Returns the app's version name. */
 fun getAppVersion(context: Context): String {
     val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
     return packageInfo.versionName ?: "Unknown"
@@ -91,10 +92,12 @@ class DecimalFilterTransformation : VisualTransformation {
     }
 }
 
+/** Runs the checks needed when the app starts. */
 fun appStartingChecks(context: Context, viewModel: AllViewModel) {
     checkIfBudgetIsExpired(context, viewModel)
 }
 
+/** Placeholder for an expiry check at startup. The code is commented out, so this does nothing. */
 @OptIn(DelicateCoroutinesApi::class)
 fun checkIfBudgetIsExpired(context: Context, viewModel: AllViewModel) {
 //    GlobalScope.launch {
@@ -115,6 +118,7 @@ fun checkIfBudgetIsExpired(context: Context, viewModel: AllViewModel) {
 }
 
 
+/** Returns every country with its flag and currency. Missing currency details are shown as "N/A". */
 fun getCountryCurrencyList(): List<CurrencyClass> {
     val countryList = mutableListOf<CurrencyClass>()
 
@@ -145,6 +149,7 @@ fun getCountryCurrencyList(): List<CurrencyClass> {
     return countryList.sortedBy { it.countryName }
 }
 
+/** Returns the flag emoji for a two-letter country code. */
 fun getCountryFlagEmoji(countryCode: String): String {
     return countryCode.uppercase().map { char ->
         Character.toChars(127397 + char.code).joinToString("")

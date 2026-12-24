@@ -32,6 +32,11 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import com.roaa.expensetracker.composable.ExpenseTrackerTheme
 
+/**
+ * Card with a large value and its label, with room for extra content and a backdrop.
+ *
+ * @param flip whether the card shows its other side
+ */
 @Composable
 fun StatCard(
     modifier: Modifier = Modifier,
@@ -138,6 +143,11 @@ fun StatCard(
     }
 }
 
+/**
+ * Home screen version of [StatCard].
+ *
+ * @param flip whether the card shows its other side
+ */
 @Composable
 fun StatCardForHomeCard(
     modifier: Modifier = Modifier,

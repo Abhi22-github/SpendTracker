@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     id("com.google.firebase.crashlytics")
     id("androidx.room")
+    jacoco
     // Apply Hilt plugin
 }
 
@@ -36,7 +37,7 @@ android {
         targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.roaa.expensetracker.HiltTestRunner"
         signingConfig = signingConfigs.getByName("debug")
     }
 
@@ -46,6 +47,8 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             isDebuggable = true
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "(Debug)")
@@ -70,6 +73,16 @@ android {
         buildConfig = true
         resValues = true
     }
+    testCoverage {
+        jacocoVersion = "0.8.16"
+    }
+    testOptions {
+        animationsDisabled = true
+        unitTests.all {
+            // Formatters are top-level vals built from the default locale
+            it.jvmArgs("-Duser.language=en", "-Duser.country=US")
+        }
+    }
 }
 kotlin {
     compilerOptions {
@@ -86,9 +99,20 @@ dependencies {
     implementation(libs.androidx.palette.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.material3)
+    implementation(libs.backdrop)
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.core.testing)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    androidTestImplementation(libs.hilt.android.testing)
+    androidTestImplementation("androidx.work:work-testing:2.10.0")
+    kspAndroidTest(libs.hilt.android.compiler)
+    debugImplementation(libs.androidx.ui.test.manifest)
     implementation(libs.kotlinx.coroutines.android)
 
     //add below dependancy for using room.
@@ -121,7 +145,7 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
 
     //compose
-    val composeBom = platform("androidx.compose:compose-bom:2025.01.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
 
@@ -165,4 +189,31 @@ dependencies {
     implementation ("androidx.glance:glance-appwidget:1.0.0")
     // For interop APIs with Material 3
     implementation ("androidx.glance:glance-material3:1.0.0")
+}
+
+// Merged unit + instrumented coverage of hand-written code. Run after
+// testDebugUnitTest and connectedDebugAndroidTest.
+tasks.register<JacocoReport>("jacocoMergedReport") {
+    group = "verification"
+    val generated = listOf(
+        "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/databinding/**",
+        "**/*_Impl*", "**/*_Factory*", "**/*_HiltModules*", "**/*_MembersInjector*",
+        "**/*_GeneratedInjector*", "**/Hilt_*", "**/Dagger*", "**/*_ComponentTreeDeps*",
+        "hilt_aggregated_deps/**", "dagger/**", "**/*\$\$serializer*",
+    )
+    classDirectories.setFrom(
+        listOf("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes", "intermediates/javac/debug/compileDebugJavaWithJavac/classes")
+            .map { fileTree(layout.buildDirectory.dir(it)) { exclude(generated) } }
+    )
+    sourceDirectories.setFrom("src/main/java")
+    executionData.setFrom(
+        fileTree(layout.buildDirectory) {
+            include("outputs/**/*.exec", "outputs/**/*.ec")
+        }
+    )
+    mustRunAfter("testDebugUnitTest", "connectedDebugAndroidTest")
+    reports {
+        xml.required = true
+        html.required = true
+    }
 }

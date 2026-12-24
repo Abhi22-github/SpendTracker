@@ -101,6 +101,7 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.time.LocalDate
 
+/** Screen listing the bank accounts, with options to add, edit and delete them. */
 @Composable
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 fun PaymentMethodScreen(
@@ -131,7 +132,7 @@ fun PaymentMethodScreen(
         handleBackNavigation(navigationManager)
     }
 
-    Scaffold(topBar = {
+    Scaffold(containerColor = Color.Transparent, topBar = {
         TopBar(
             title = "Bank Accounts",
             showDelete = false,
@@ -254,6 +255,7 @@ fun PaymentMethodScreen(
 
 }
 
+/** Card showing a bank account and its balance. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaymentCard(
@@ -443,6 +445,7 @@ fun PaymentCard(
     }
 }
 
+/** Earlier account card with sample values. Not used at the moment. */
 @Composable
 fun PaymentMethodCardOld() {
     Card(
@@ -528,6 +531,7 @@ fun PaymentMethodCardOld() {
     }
 }
 
+/** Card preview that follows the account form while the user types. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LivePaymentCard(
@@ -716,7 +720,7 @@ fun LivePaymentCard(
 }
 
 
-// payment detail screen
+/** Details of one bank account: its card, statistics and transactions. */
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -793,7 +797,7 @@ fun PaymentDetailsScreen(
 
     BackHandler { handleBackNavigation(navigationManager) }
 
-    Scaffold(topBar = {
+    Scaffold(containerColor = Color.Transparent, topBar = {
         TopBar(
             title = "",
             showDelete = false,
@@ -994,6 +998,7 @@ fun PaymentDetailsScreen(
     }
 }
 
+/** Date heading with the day's expense and income totals. */
 @Composable
 fun HeaderNew(date: String, totalExpenseForDay: Double, totalIncomeForDay: Double) {
     Spacer(Modifier.height(16.dp))
@@ -1047,6 +1052,7 @@ fun HeaderNew(date: String, totalExpenseForDay: Double, totalIncomeForDay: Doubl
     Spacer(Modifier.height(6.dp))
 }
 
+/** Card with an account's expense or income total and its chart, depending on [type]. */
 @Composable
 fun StatisticsCardForCardStats(
     modifier: Modifier = Modifier,

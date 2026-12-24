@@ -94,6 +94,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 
+/** Transactions of a single [date]. */
 @Composable
 fun DayScreen(
     navigationManager: NavigationManager,
@@ -111,6 +112,7 @@ fun DayScreen(
 }
 
 
+/** Swipeable days with their totals and transactions, starting at [date]. */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun DayViewScreen(
@@ -267,6 +269,7 @@ fun DayViewScreen(
 }
 
 
+/** One day tab. [data] is "weekday,day of month". */
 @Composable
 fun TabItem(
     data: String,
@@ -338,6 +341,7 @@ fun TabItem(
     }
 }
 
+/** Returns the day shown on [page], where [initialPage] shows [currentDate]. */
 private fun calculateCurrentPageDay(
     page: Int, initialPage: Int, currentDate: LocalDate
 ): LocalDate {
@@ -345,6 +349,7 @@ private fun calculateCurrentPageDay(
     return currentDate.plusDays(monthsOffset)
 }
 
+/** Card with the day's expense and income, and the budget left when one is set. */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun DayStatCard(

@@ -41,6 +41,7 @@ import kotlin.math.min
 
 enum class KeyboardButtonType { DEFAULT, PRIMARY, SECONDARY }
 
+/** One key of [KeyBoard], showing [text] or [icon]. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun KeyboardButton(

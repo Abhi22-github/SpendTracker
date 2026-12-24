@@ -22,6 +22,7 @@ import java.text.BreakIterator
 
 data class CharState(val preview: String, val current: String)
 
+/** Shows [value] and animates each character that changes. */
 @Composable
 fun AnimatedNumber(
     value: String = "",

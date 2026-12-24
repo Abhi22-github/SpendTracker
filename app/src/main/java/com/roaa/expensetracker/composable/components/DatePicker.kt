@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimeInputDefaults
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -80,6 +81,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
+/** Date picker dialog. Passes the chosen date to [onDateSelected] in yyyyMMdd form. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatePickerModal(
@@ -101,6 +103,7 @@ fun DatePickerModal(
     }
 }
 
+/** Date range dialog. Passes the start and end to [onDateRangeSelected] in epoch milliseconds. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateRangePickerModal(
@@ -147,6 +150,7 @@ fun DateRangePickerModal(
     }
 }
 
+/** Dialog for picking a time, starting at [hour]:[minutes]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimePickerDialog(
@@ -194,8 +198,7 @@ fun TimePickerDialog(
             )
         } else {
             TimeInput(
-                colors = TimePickerDefaults.colors(
-                    clockDialColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                colors = TimeInputDefaults.colors(
                     periodSelectorBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
                 ),
                 state = timePickerState,
@@ -204,6 +207,7 @@ fun TimePickerDialog(
     }
 }
 
+/** Dialog frame for a time picker, with a title, a [toggle] slot and cancel and confirm buttons. */
 @Composable
 fun AdvancedTimePickerDialog(
     title: String = "Select Time",
@@ -259,6 +263,7 @@ fun AdvancedTimePickerDialog(
 }
 
 
+/** Dialog for picking a date and a time together. */
 @Composable
 fun UpdatedDateTimePicker(
     modifier: Modifier = Modifier,
@@ -301,6 +306,7 @@ fun UpdatedDateTimePicker(
     }
 }
 
+/** Content of [UpdatedDateTimePicker]: the chosen date and time, each opening its own picker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdatedDateTimePickerContent(
@@ -407,6 +413,7 @@ fun UpdatedDateTimePickerContent(
     }
 }
 
+/** Date picker dialog with swipeable months. */
 @Composable
 fun CustomDatePickerDialog(
     selectedDate: LocalDate,
@@ -529,6 +536,7 @@ fun CustomDatePickerDialog(
 
 }
 
+/** Sunday-first grid of the days of [month]. */
 @Composable
 private fun MonthCalendar(
     month: LocalDate,
@@ -576,6 +584,7 @@ private fun MonthCalendar(
     }
 }
 
+/** One day in [MonthCalendar]. A null [date] is an empty cell. */
 @Composable
 private fun DayCell(
     date: LocalDate?,

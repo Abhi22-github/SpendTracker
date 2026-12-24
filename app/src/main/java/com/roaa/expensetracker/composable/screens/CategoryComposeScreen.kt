@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.composable.screens
 
+import androidx.compose.ui.graphics.Color
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -66,6 +67,7 @@ import com.roaa.expensetracker.utilities.UiState
 import com.roaa.expensetracker.utilities.utilityModalClass.defaultCategoryClass
 import kotlinx.coroutines.launch
 
+/** Screen listing the expense and income categories. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -80,6 +82,7 @@ fun CategoryScreen(
     }
     Surface {
         Scaffold(
+            containerColor = Color.Transparent,
             topBar = {
                 TopBar(
                     title = "Category",
@@ -116,6 +119,7 @@ fun CategoryScreen(
     }
 }
 
+/** Category lists, with the details, delete and migrate sheets. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ScaffoldContent(
@@ -383,6 +387,7 @@ fun ScaffoldContent(
 //    SendUserToAddCategoryActivity(navController)
 //}
 
+/** One category card. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun SingleCategory(

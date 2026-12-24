@@ -44,6 +44,7 @@ data class ArcsData(
     val sweepAngle: Float, val color: Color
 )
 
+/** Pie chart whose slices are drawn one after another. Draws nothing without data. */
 @Composable
 fun AnimatedPieChart(modifier: Modifier = Modifier, pieDatePoints: List<PieData>) {
     if (pieDatePoints.isEmpty())
@@ -93,6 +94,7 @@ data class GapArcsData(
     val sweepAngle: Float, val color: Color, val startAngle: Float
 )
 
+/** Variant of [AnimatedPieChart] that supports gaps between slices. The gap is currently 0. */
 @Composable
 fun AnimatedGapPieChart(modifier: Modifier = Modifier, pieDatePoints: List<PieData>) {
     if (pieDatePoints.isEmpty())
@@ -143,6 +145,7 @@ fun AnimatedGapPieChart(modifier: Modifier = Modifier, pieDatePoints: List<PieDa
     }
 }
 
+/** Returns [size] colors spread evenly around the color wheel. */
 fun generateDynamicColors(size: Int): List<Color> {
     return List(size) {
         val hsv = floatArrayOf((it * 360f / size) % 360, 0.7f, 1f) // Hue, Saturation, Value
@@ -150,6 +153,7 @@ fun generateDynamicColors(size: Int): List<Color> {
     }
 }
 
+/** Pie chart of the totals per category, used on the statistics screen. */
 @Composable
 fun Test(
     modifier: Modifier = Modifier,
@@ -221,6 +225,7 @@ fun Test(
 //    )
 }
 
+/** Pie chart drawn with MPAndroidChart. */
 @Composable
 fun PieChartView(pieDataSet: PieDataSet, onSurface: Int) {
     AndroidView(factory = { context ->
@@ -250,6 +255,7 @@ fun PieChartView(pieDataSet: PieDataSet, onSurface: Int) {
     })
 }
 
+/** Donut chart of [pieDataList] without a legend. */
 @Composable
 fun DonutChartSample(pieDataList: List<PieChartData>) {
 

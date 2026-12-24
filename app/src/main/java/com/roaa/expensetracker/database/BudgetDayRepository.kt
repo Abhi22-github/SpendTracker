@@ -10,28 +10,28 @@ class BudgetDayRepository @Inject constructor(private val budgetDayDao: BudgetDa
     // below method is to read all category from database.
     val allDaysForAllBudgets: Flow<List<BudgetDayModelClass>> = budgetDayDao.allDays
 
-    // creating a method to insert the data to our database.
+    /** Adds a budget day. */
     suspend fun insert(budgetDayModelClass: BudgetDayModelClass) {
         budgetDayDao.insert(budgetDayModelClass)
     }
 
-    // creating a method to insert the data to our database.
+    /** Creates the query for the days from [startDate] to [endDate], but does not return its result. */
     fun budgetSpecificDays(startDate: Long, endDate: Long) {
         budgetDayDao.budgetSpecificDays(startDate, endDate)
     }
 
 
-    // creating a method to update data in database.
+    /** Updates a budget day. */
     suspend fun update(budgetDayModelClass: BudgetDayModelClass) {
         budgetDayDao.update(budgetDayModelClass)
     }
 
-    // creating a method to delete the data in our database.
+    /** Deletes a budget day. */
     suspend fun delete(budgetDayModelClass: BudgetDayModelClass) {
         budgetDayDao.delete(budgetDayModelClass)
     }
 
-    // below is the method to delete all the category.
+    /** Deletes the days of every budget. */
     suspend fun deleteAllBudgets() {
         budgetDayDao.deleteAllBudgetDays()
     }

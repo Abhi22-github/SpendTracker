@@ -1,5 +1,12 @@
 package com.roaa.expensetracker.composable.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import com.roaa.expensetracker.composable.glass.GlassSurface
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -20,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
+/** Top bar with a back button and an optional delete button. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopBar(
@@ -37,20 +45,25 @@ fun TopBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = { sendUserBackToPreviousActivity() }) {
+            GlassIconButton(
+                onClick = { sendUserBackToPreviousActivity() },
+                modifier = Modifier.padding(start = 12.dp),
+            ) {
                 Icon(Icons.Filled.ArrowBack, "backIcon")
             }
         },
         actions = {
             if (showDelete) {
-                IconButton(onClick = { delete() }) {
+                GlassIconButton(onClick = { delete() }, modifier = Modifier.padding(end = 12.dp)) {
                     Icon(Icons.Filled.Delete, "backIcon")
                 }
             }
         },
+        colors = glassTopAppBarColors(),
     )
 }
 
+/** Top bar for the budget screen, with a back button and an optional settings button. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BudgetTopBar(
@@ -68,20 +81,25 @@ fun BudgetTopBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = { sendUserBackToPreviousActivity() }) {
+            GlassIconButton(
+                onClick = { sendUserBackToPreviousActivity() },
+                modifier = Modifier.padding(start = 12.dp),
+            ) {
                 Icon(Icons.Filled.ArrowBack, "backIcon")
             }
         },
         actions = {
             if (showSetting) {
-                IconButton(onClick = { settingsClicked() }) {
+                GlassIconButton(onClick = { settingsClicked() }, modifier = Modifier.padding(end = 12.dp)) {
                     Icon(Icons.Rounded.Settings, "settings_icon")
                 }
             }
         },
+        colors = glassTopAppBarColors(),
     )
 }
 
+/** Top bar for the transaction details screen, with a back button and an optional delete button. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopBarForTransactionDetailsScreen(
@@ -99,23 +117,51 @@ fun TopBarForTransactionDetailsScreen(
             )
         },
         navigationIcon = {
-            IconButton(
+            GlassIconButton(
                 modifier = Modifier.padding(start = 20.dp),
                 onClick = { sendUserBackToPreviousActivity() },
-                colors = IconButtonDefaults.iconButtonColors(MaterialTheme.colorScheme.surface)
             ) {
                 Icon(Icons.Filled.ArrowBack, "backIcon")
             }
         },
         actions = {
             if (showDelete) {
-                IconButton(onClick = { delete() }) {
+                GlassIconButton(onClick = { delete() }, modifier = Modifier.padding(end = 12.dp)) {
                     Icon(Icons.Filled.Delete, "backIcon")
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+        colors = glassTopAppBarColors(),
     )
+}
+
+/** Top bar colors that let the glass buttons float over the screen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun glassTopAppBarColors() = TopAppBarDefaults.topAppBarColors(
+    containerColor = Color.Transparent,
+    scrolledContainerColor = Color.Transparent,
+)
+
+/** A circular Liquid Glass icon button for top bars. */
+@Composable
+fun GlassIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+) {
+    GlassSurface(
+        modifier = modifier.size(44.dp),
+        shape = CircleShape,
+        refraction = 10.dp,
+        onClick = onClick,
+    ) {
+        Box(Modifier.align(Alignment.Center)) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                icon()
+            }
+        }
+    }
 }
 
 

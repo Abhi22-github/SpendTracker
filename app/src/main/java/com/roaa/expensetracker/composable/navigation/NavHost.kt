@@ -32,6 +32,7 @@ import com.roaa.expensetracker.utilities.toLong
 import java.time.LocalDate
 
 
+/** Navigation graph used below the drawer's own top bar. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun RootNavGraph(
@@ -154,6 +155,7 @@ fun RootNavGraph(
 
 }
 
+/** Navigation graph used when the drawer shows no top bar, so screens bring their own. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavGraph(
@@ -294,10 +296,12 @@ val popExitTransition = {
     )
 }
 
+/** Goes up one level. */
 fun NavController.onBackPressed() {
     navigateUp()
 }
 
+/** Opens [screen] above the list screen, reusing it when it is already on top. */
 fun NavController.navigateToWithSingleTop(screen: Destinations) {
     val navOptions = NavOptions.Builder()
         .setPopUpTo(Destinations.ListScreen, inclusive = false) // Pop up to MainScreen
@@ -307,7 +311,7 @@ fun NavController.navigateToWithSingleTop(screen: Destinations) {
     navigate(screen, navOptions)
 }
 
-// Function to handle back navigation logic
+/** Goes back one screen, or to the list screen when there is nothing to go back to. */
 fun handleBackNavigation(navigationManager: NavigationManager) {
     if (navigationManager.navController.previousBackStackEntry != null) {
         navigationManager.navController.popBackStack() // Pop one screen if there is a back stack

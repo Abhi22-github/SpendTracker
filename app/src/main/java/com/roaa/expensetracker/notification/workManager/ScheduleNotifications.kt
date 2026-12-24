@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
 val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED)
     .setRequiresDeviceIdle(false).setRequiresBatteryNotLow(false).setRequiresCharging(false).build()
 
+/** Schedules the daily reminder for 8 PM, replacing an earlier schedule. */
 fun scheduleDailyNotification(context: Context) {
     val workManager = WorkManager.getInstance(context)
 
@@ -47,15 +48,14 @@ fun scheduleDailyNotification(context: Context) {
     )
 }
 
+/** Schedules "budget ending" reminders for 5 PM and 9 PM on [budgetEndDate]. */
 fun scheduleBudgetReminder(context: Context, budgetEndDate: LocalDate) {
-
-    // Schedule at 5:00 PM
-    scheduleNotificationAtTime(context, budgetEndDate, 17, 0) // 17:00 (5 PM)
-
-    // Schedule at 9:00 PM
-    scheduleNotificationAtTime(context, budgetEndDate, 21, 0) // 21:00 (9 PM)
+    BUDGET_REMINDER_HOURS.forEach { hour ->
+        scheduleNotificationAtTime(context, budgetEndDate, hour, 0)
+    }
 }
 
+/** Schedules one "budget ending" reminder. Does nothing when the time has already passed. */
 private fun scheduleNotificationAtTime(context: Context, date: LocalDate, hour: Int, minute: Int) {
     val notificationTimeMillis =
         date.atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -71,7 +71,7 @@ private fun scheduleNotificationAtTime(context: Context, date: LocalDate, hour: 
 
     WorkManager.getInstance(context)
         .enqueueUniqueWork(
-            "Budget (will expired) $notificationTimeMillis",
+            budgetReminderWorkName(notificationTimeMillis),
             ExistingWorkPolicy.REPLACE,
             workRequest
         )

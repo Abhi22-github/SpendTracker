@@ -21,7 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.roaa.expensetracker.R
 
+/** Builds the app's text styles from the bundled Manrope variable font. */
 fun typography(context: Context): Typography {
+    /** Returns the Manrope family at the given [weight]. */
     fun getFont(weight: Int) = FontFamily(
         Font(
             "manrope_variable.ttf", context.assets,
@@ -95,6 +97,7 @@ fun typography(context: Context): Typography {
     )
 }
 
+/** Card showing a text style's [family] and [size], used to preview the typography. */
 @Composable
 fun FontCard(family: String, size: String, style: TextStyle) {
     Card(

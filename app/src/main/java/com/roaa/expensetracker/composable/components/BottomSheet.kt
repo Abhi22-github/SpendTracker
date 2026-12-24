@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.composable.components
 
+import com.roaa.expensetracker.composable.glass.GlassDefaults
 import android.annotation.SuppressLint
 import android.util.Log
 import androidx.compose.animation.AnimatedContent
@@ -183,12 +184,15 @@ import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.LocalTime
 
+/** Modal sheet holding the form for adding a transaction on [date]. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun BottomSheetContentAddItem(
     date: Long, sheetState: SheetState, viewModel: AllViewModel, closeBottomSheet: () -> Unit
 ) {
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -204,6 +208,7 @@ fun BottomSheetContentAddItem(
     }
 }
 
+/** Modal sheet holding the form for editing [singleTransaction]. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun BottomSheetContentEdit(
@@ -213,6 +218,8 @@ fun BottomSheetContentEdit(
     closeBottomSheet: () -> Unit
 ) {
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -232,6 +239,7 @@ fun BottomSheetContentEdit(
 val bottomSheetStartEndPadding = 16.dp
 val bottomSheetTopBottomPadding = 0.dp
 
+/** Form for adding a transaction: type, category, amount, note, date, time and account. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BottomSheetContentItemAddContent(
@@ -738,6 +746,7 @@ fun BottomSheetContentItemAddContent(
 }
 
 
+/** Form for editing [singleTransaction], filled in with its current values. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BottomSheetContentItemEditContent(
@@ -1155,6 +1164,14 @@ fun BottomSheetContentItemEditContent(
 }
 
 
+/**
+ * Checks the form, then adds or updates the transaction and closes the sheet.
+ *
+ * Shows an error and saves nothing when the category, amount or comment is missing. Also remembers the
+ * account, and the category unless a default one is set, for the next entry.
+ *
+ * @param actionType INSERT to add a transaction, anything else to update [singleTransaction]
+ */
 fun validateTransactionData(
     singleTransaction: TransactionWithDetails,
     actionType: String,
@@ -1219,6 +1236,7 @@ fun validateTransactionData(
 }
 
 
+/** Row of the transaction form with the date, time and account pickers. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomRow(
@@ -1344,6 +1362,7 @@ fun BottomRow(
 }
 
 
+/** Opens the sheet for adding a transaction on [date]. */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1388,6 +1407,7 @@ fun AddBottomSheet(
     }
 }
 
+/** Opens the sheet for editing [singleTransaction]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditBottomSheet(
@@ -1407,7 +1427,7 @@ fun EditBottomSheet(
 }
 
 
-//bottom sheet to show item Details
+/** Modal sheet showing the details of [singleTransaction]. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun BottomSheetContentItemDetails(
@@ -1417,6 +1437,8 @@ fun BottomSheetContentItemDetails(
     closeBottomSheet: () -> Unit,
 ) {
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -1436,6 +1458,7 @@ val valueArrangement = Arrangement.End
 val spaceHeightInDetail = 10.dp
 
 
+/** Details of [singleTransaction], with buttons to edit or delete it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomSheetContentItemDetailsContent(
@@ -1670,12 +1693,15 @@ fun BottomSheetContentItemDetailsContent(
 }
 
 
+/** Modal sheet for choosing a category icon. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun BottomSheetIconPicker(
     sheetState: SheetState, viewModel: AllViewModel, closeBottomSheet: () -> Unit
 ) {
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -1688,6 +1714,7 @@ fun BottomSheetIconPicker(
     }
 }
 
+/** Grid of the available category icons. */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun BottomSheetContentIconPicker(modifier: Modifier = Modifier, viewModel: AllViewModel) {
@@ -1725,6 +1752,7 @@ fun BottomSheetContentIconPicker(modifier: Modifier = Modifier, viewModel: AllVi
     }
 }
 
+/** One selectable icon in the icon picker. */
 @Composable
 fun SingleIcon(item: Int, viewModel: AllViewModel) {
     val scope = rememberCoroutineScope()
@@ -1754,6 +1782,7 @@ fun SingleIcon(item: Int, viewModel: AllViewModel) {
     }
 }
 
+/** Opens the sheet for adding a bank account and saves the result. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPaymentMethodBottomSheet(
@@ -1768,6 +1797,8 @@ fun AddPaymentMethodBottomSheet(
     val showError by viewModel.uiViewModel.errorStatusInBankAccountAdd.collectAsState()
 
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -1809,6 +1840,7 @@ fun AddPaymentMethodBottomSheet(
 
 }
 
+/** Opens the sheet for editing [bankAccountsClass] and saves the result. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditPaymentMethodBottomSheet(
@@ -1824,6 +1856,8 @@ fun EditPaymentMethodBottomSheet(
     val showError by viewModel.uiViewModel.errorStatusInBankAccountAdd.collectAsState()
 
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -1873,6 +1907,7 @@ fun EditPaymentMethodBottomSheet(
 val horizontalPadding = 16.dp
 val verticalPadding = 0.dp
 
+/** Form for a new bank account: name, balance and card color, with a live card preview. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BottomSheetContentPaymentMethodAddContentNew(
@@ -2102,6 +2137,7 @@ fun BottomSheetContentPaymentMethodAddContentNew(
     }
 }
 
+/** Form for editing [bankAccountsClass], filled in with its current values. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BottomSheetContentPaymentMethodEditContentNew(
@@ -2375,6 +2411,7 @@ private fun PaymentEditContentPreview() {
 }
 
 
+/** Shows the current [ErrorManager] message while [showError] is true. */
 @Composable
 fun ErrorRow(showError: Boolean) {
     val errorMessage = ErrorManager.errorMessage
@@ -2404,6 +2441,7 @@ fun ErrorRow(showError: Boolean) {
     }
 }
 
+/** Round button for picking a card color, outlined when it is the selected one. */
 @Composable
 fun SingleColorButton(color: Int, selectedColor: Int, setColor: (Int) -> Unit) {
     Box(
@@ -2440,6 +2478,7 @@ fun SingleColorButton(color: Int, selectedColor: Int, setColor: (Int) -> Unit) {
 //}
 
 
+/** Experimental version of the add transaction sheet with the in-app keyboard. Not used at the moment. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun BottomSheetContentAddItemTest(
@@ -2454,6 +2493,8 @@ fun BottomSheetContentAddItemTest(
         sheetState.show()
     }
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -2467,6 +2508,7 @@ fun BottomSheetContentAddItemTest(
 val LocalWindowInsets = compositionLocalOf { PaddingValues(0.dp) }
 val LocalWindowSize = compositionLocalOf { WindowWidthSizeClass.Compact }
 
+/** Form of the experimental add transaction sheet. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BottomSheetContentItemAddContentTest(
@@ -2889,6 +2931,7 @@ fun BottomSheetContentItemAddContentTest(
     }
 }
 
+/** Date picker and save button row of the experimental add transaction sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomRowTest(
@@ -2942,6 +2985,7 @@ fun BottomRowTest(
     }
 }
 
+/** Modal sheet for choosing at what share of the budget to notify the user. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationPercentChooserBottomSheet(
@@ -2951,6 +2995,8 @@ fun NotificationPercentChooserBottomSheet(
     saveNotificationValue: (Float) -> Unit
 ) {
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -2966,6 +3012,7 @@ fun NotificationPercentChooserBottomSheet(
     }
 }
 
+/** Slider for the notification percentage. The chosen value is passed to [saveData]. */
 @Composable
 fun NotificationPercentChooserBottomSheetContent(
     modifier: Modifier = Modifier, saveData: (Float) -> Unit
@@ -3049,6 +3096,7 @@ fun NotificationPercentChooserBottomSheetContent(
 
 }
 
+/** Modal sheet for choosing what happens to the unspent amount of a day. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DistributionMethodPickerBottomSheet(
@@ -3059,6 +3107,8 @@ fun DistributionMethodPickerBottomSheet(
     saveDistributionMethod: (DistributionMethod) -> Unit
 ) {
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             closeBottomSheet()
         },
@@ -3072,6 +3122,7 @@ fun DistributionMethodPickerBottomSheet(
     }
 }
 
+/** List of the distribution methods, with [restDistributionValue] selected. */
 @Composable
 fun DistributionMethodPickerBottomSheetContent(
     modifier: Modifier = Modifier,
@@ -3112,6 +3163,7 @@ fun DistributionMethodPickerBottomSheetContent(
     }
 }
 
+/** One distribution method with its radio button, title and description. */
 @Composable
 fun DistributionRadioButtons(
     modifier: Modifier = Modifier,
@@ -3180,6 +3232,7 @@ private fun NotificationPercentChooserBottomSheetContentPreview() {
 }
 
 
+/** Sheet with an account's details and its totals for the current month. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BankDetailsBottomSheet(
@@ -3196,6 +3249,8 @@ fun BankDetailsBottomSheet(
         bankAccountClass.bankAccountId, getMonthStartDate(), getMonthEndDate()
     ).collectAsState(emptyInfoStat)
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = { onDismiss() },
         sheetState = sheetState,
         modifier = Modifier
@@ -3214,6 +3269,7 @@ fun BankDetailsBottomSheet(
     }
 }
 
+/** Content of [BankDetailsBottomSheet]: the card, its totals and the available actions. */
 @Composable
 fun BankDetailsBottomSheetContent(
     bankAccountClass: BankAccountsClass,
@@ -3301,6 +3357,7 @@ private fun BankDetailsBottomSheetContentPreview() {
     BankDetailsBottomSheetContent(defaultBank, emptyInfoStat, {}, {}, {}, {})
 }
 
+/** Sheet with a category's details and its totals for the current month. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryDetailsBottomSheet(
@@ -3318,6 +3375,8 @@ fun CategoryDetailsBottomSheet(
     ).collectAsState(emptyInfoStat)
 
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = { onDismiss() },
         sheetState = sheetState,
         modifier = Modifier
@@ -3336,6 +3395,7 @@ fun CategoryDetailsBottomSheet(
     }
 }
 
+/** Content of [CategoryDetailsBottomSheet]: the category, its totals and the available actions. */
 @Composable
 fun CategoryDetailsBottomSheetContent(
     categoryClass: CategoryClass,

@@ -33,6 +33,12 @@ import java.math.BigDecimal
 import kotlin.math.ceil
 
 
+/**
+ * Animated wave background showing how much of the budget is left.
+ *
+ * @param oldPercent share left before the amount being entered
+ * @param percent share left including the amount being entered
+ */
 @Composable
 fun BackgroundProgress(
     harmonizedColor: HarmonizedColorPalette,
@@ -55,6 +61,7 @@ fun BackgroundProgress(
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
+        /** Runs the wave animation in an endless loop. */
         fun anim() {
             coroutineScope.launch {
                 shift.animateTo(

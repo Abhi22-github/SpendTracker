@@ -97,6 +97,7 @@ import com.roaa.expensetracker.utilities.toDisplayStringForMonthWithYear
 import com.roaa.expensetracker.utilities.toLocalDate
 import kotlinx.coroutines.launch
 
+/** Details of the selected transaction, with options to edit, delete or exclude it from the budget. */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -112,7 +113,7 @@ fun TransactionDetailsScreen(
     val scope = rememberCoroutineScope()
     var excludeTransactionFromBudget by remember { mutableStateOf(!singleTransaction.transaction.includeInRespectiveBudget) }
 
-    Scaffold(topBar = {
+    Scaffold(containerColor = Color.Transparent, topBar = {
         TopBarForTransactionDetailsScreen("", false, {
             rootNavController.onBackPressed()
         }, {})
@@ -439,6 +440,7 @@ fun TransactionDetailsScreen(
     }
 }
 
+/** Row with an icon, a label and its value. */
 @Composable
 fun ValueLabelList(
     modifier: Modifier = Modifier,
@@ -490,6 +492,7 @@ fun ValueLabelList(
     }
 }
 
+/** Labelled checkbox for excluding the transaction from the budget. */
 @Composable
 fun TitleWithCheckBox(
     modifier: Modifier = Modifier,
@@ -546,6 +549,7 @@ fun TitleWithCheckBox(
     }
 }
 
+/** Row with the delete and edit buttons. */
 @Composable
 fun BottomActionRow(
     modifier: Modifier = Modifier,
@@ -581,6 +585,7 @@ fun BottomActionRow(
 
 }
 
+/** Box with an icon and a labelled value, tinted with [color]. */
 @Composable
 fun SingleInfoBoxForTransactions(
     modifier: Modifier,
@@ -636,6 +641,7 @@ fun SingleInfoBoxForTransactions(
 
 }
 
+/** Chip showing a tag. Tapping it does nothing. */
 @Composable
 fun TagChip(text: String) {
     SuggestionChip(
@@ -651,6 +657,7 @@ fun TagChip(text: String) {
     )
 }
 
+/** Selectable month chip. The year is left out when it equals [currentYear]. */
 @Composable
 fun MonthChip(
     monthWithYear: String,

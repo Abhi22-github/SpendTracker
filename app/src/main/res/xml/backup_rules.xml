@@ -10,4 +10,7 @@
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>
 -->
+    <!-- The key that checks the PIN never leaves the phone, so a restored PIN could not be entered -->
+    <exclude domain="sharedpref" path="app_lock.xml" />
+    <exclude domain="file" path="receipts/" />
 </full-backup-content>

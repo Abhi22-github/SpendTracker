@@ -111,6 +111,7 @@ import java.util.Locale
 val horizontalPadding = 16.dp
 val verticalPadding = 8.dp
 
+/** Screen showing the active budget with its usage, daily figures, charts and calendar. */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,6 +161,7 @@ fun BudgetScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             BudgetTopBar(
                 title = "Budget",
@@ -500,6 +502,7 @@ fun BudgetScreen(
     }
 }
 
+/** Circular indicator showing [progress], from 0 to 1. */
 @Composable
 fun IndeterminateCircularIndicator(
     modifier: Modifier,
@@ -517,6 +520,7 @@ fun IndeterminateCircularIndicator(
     )
 }
 
+/** Box with a labelled value on the budget screen. */
 @Composable
 fun SingleInfoBox(modifier: Modifier, label: String, value: String) {
     Card(
@@ -552,6 +556,7 @@ fun SingleInfoBox(modifier: Modifier, label: String, value: String) {
 
 }
 
+/** Calendar of the budget's months, marking how each day went. */
 @Composable
 fun SpendCalender(
     modifier: Modifier = Modifier,
@@ -607,6 +612,7 @@ fun SpendCalender(
     }
 }
 
+/** Weekday heading in the budget calendar. */
 @Composable
 fun DayName(modifier: Modifier = Modifier, text: String) {
     Text(
@@ -618,6 +624,7 @@ fun DayName(modifier: Modifier = Modifier, text: String) {
     )
 }
 
+/** One month of the budget calendar. */
 @Composable
 fun SpendCalenderMonth(
     modifier: Modifier = Modifier,
@@ -688,6 +695,7 @@ fun SpendCalenderMonth(
 
 }
 
+/** One calendar day, marked by [dayState] when it is part of the budget. */
 @Composable
 fun DayBox(modifier: Modifier = Modifier, text: String, inBudget: Boolean, dayState: DayState) {
     val greenColorPalette = toPalette(greenColor)
@@ -744,6 +752,7 @@ fun DayBox(modifier: Modifier = Modifier, text: String, inBudget: Boolean, daySt
     }
 }
 
+/** Bar showing how much of [totalAmount] was spent. It uses the error color when overspent. */
 @Composable
 fun DayProgressIndicator(
     modifier: Modifier = Modifier,

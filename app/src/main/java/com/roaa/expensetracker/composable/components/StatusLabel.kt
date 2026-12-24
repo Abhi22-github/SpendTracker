@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.roaa.expensetracker.composable.utils.HarmonizedColorPalette
 import com.roaa.expensetracker.viewModels.DaileBudgetState
 
+/** Label describing the current [budgetState]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatusLabel(

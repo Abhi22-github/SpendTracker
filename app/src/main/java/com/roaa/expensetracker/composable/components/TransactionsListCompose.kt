@@ -1,5 +1,10 @@
 package com.roaa.expensetracker.composable.components
 
+import androidx.compose.ui.graphics.Color
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.roaa.expensetracker.composable.glass.GlassSurface
+import com.roaa.expensetracker.composable.glass.rememberGlassOver
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -113,6 +118,11 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 
+/**
+ * Transaction list with its summary cards and add button. Also sends the budget usage notification.
+ *
+ * @param showSingleDateTransactions whether to show only [date] instead of the selected month
+ */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -202,16 +212,39 @@ fun TransactionsListCompose(
     val showExperimentalComponents by viewModel.preferencesViewModel.showExperimentalComponent.collectAsState(
         false
     )
+    // The list is recorded so the floating Add button can refract it
+    val listBackdrop = rememberLayerBackdrop()
+    val fabGlass = rememberGlassOver(listBackdrop)
     Scaffold(
+        containerColor = Color.Transparent,
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            GlassSurface(
                 modifier = Modifier.offset(y = 20.dp),
+                shape = CircleShape,
+                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                refraction = 16.dp,
+                glass = fabGlass,
                 onClick = {
                     showAddBottomSheet = !showAddBottomSheet
                 },
-                icon = { Icon(Icons.Filled.Add, "Localized description") },
-                text = { Text(text = "Add") },
-            )
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 18.dp, end = 22.dp, top = 16.dp, bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.Add,
+                        "Localized description",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Add",
+                        style = typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
         },
         floatingActionButtonPosition = FabPosition.EndOverlay
     ) {
@@ -238,7 +271,7 @@ fun TransactionsListCompose(
             viewModel.transactionsViewModel.getTotalIncomeForRange(firstDate, lastDate)
         }
 
-        Column() {
+        Column(Modifier.layerBackdrop(listBackdrop)) {
             if (!showSingleDateTransactions) {
                 HorizontalPager(state = pagerState, userScrollEnabled = false) {
                     val (firstDate, lastDate) = getFirstAndLastMonth(selectedMonth)
@@ -259,7 +292,7 @@ fun TransactionsListCompose(
                         TransactionConverter(it.key.toString(), it.value)
                     }.reversed()
                     val lazyList = rememberLazyListState()
-                    Surface(color = MaterialTheme.colorScheme.surface) {
+                    Surface(color = Color.Transparent) {
                         if (!transactionConverterList.isEmpty())
                             LazyColumn(
                                 modifier = Modifier.fillMaxWidth(), state = lazyList
@@ -376,7 +409,7 @@ fun TransactionsListCompose(
                     date
                 ).collectAsState(listOf())
                 val lazyList = rememberLazyListState()
-                Surface(color = MaterialTheme.colorScheme.surface) {
+                Surface(color = Color.Transparent) {
                     if (!transactionList.isEmpty()) LazyColumn(
                         modifier = Modifier.fillMaxWidth(), state = lazyList
                     ) {
@@ -422,6 +455,11 @@ fun TransactionsListCompose(
     }
 }
 
+/**
+ * One transaction row.
+ *
+ * @param showBudgetIndicator whether to mark a transaction that is excluded from the budget
+ */
 @Composable
 fun SingleTransaction(
     item: TransactionWithDetails,
@@ -459,25 +497,18 @@ fun SingleTransaction(
 ////            )
 //        }
 //        }
-        Card(
-            shape = RoundedCornerShape(12.dp), modifier = Modifier
+        GlassSurface(
+            shape = RoundedCornerShape(20.dp), modifier = Modifier
                 .padding(16.dp, 4.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable {
-                    onSingleItemClick(item)
-                }
                 .constrainAs(content) {
                     top.linkTo(parent.top)
                     bottom.linkTo(parent.bottom)
                     start.linkTo(parent.start)
                     end.linkTo(parent.end)
-                }, colors = CardDefaults.cardColors(
-                containerColor = combineColors(
-                    MaterialTheme.colorScheme.surface,
-                    MaterialTheme.colorScheme.surfaceVariant,
-                    angle = 0.3f,
-                )
-            )
+                },
+            onClick = {
+                onSingleItemClick(item)
+            }
         ) {
 
             Row(
@@ -502,7 +533,7 @@ fun SingleTransaction(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                     ) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
@@ -581,6 +612,7 @@ fun SingleTransaction(
     }
 }
 
+/** Expandable budget version of the monthly summary card. Not used at the moment. */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun HomeStatCardBudget(
@@ -725,7 +757,7 @@ fun HomeStatCardBudget(
                     .constrainAs(decoration1) {
                         top.linkTo(parent.top, margin = -50.dp)
                         end.linkTo(parent.end, margin = -50.dp)
-                    }, colorFilter = ColorFilter.tint(palette.container)
+                    }, colorFilter = ColorFilter.tint(palette.container), alpha = 0.6f
             )
 
             Image(
@@ -737,12 +769,13 @@ fun HomeStatCardBudget(
                         bottom.linkTo(parent.bottom, margin = -80.dp)
                         end.linkTo(parent.end)
                         start.linkTo(parent.start)
-                    }, colorFilter = ColorFilter.tint(palette.container)
+                    }, colorFilter = ColorFilter.tint(palette.container), alpha = 0.6f
             )
         }
     }
 }
 
+/** Expandable card with the month's income, expense and number of transactions, and a chart of the daily totals. */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun HomeStatCardNew(
@@ -757,19 +790,12 @@ fun HomeStatCardNew(
 ) {
     val palette =
         toPalette(orange)
-    val cardColor = combineColors(
-        MaterialTheme.colorScheme.surface,
-        palette.container,
-        angle = 0.7f,
-    )
     val currentMontAllDayList = currentMonthAllDayAndDatesListAndMaxValue.first
 
-    Card(
+    GlassSurface(
         modifier = modifier.padding(horizontal = 12.dp),
-        shape = RoundedCornerShape(25.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = cardColor
-        ),
+        shape = RoundedCornerShape(28.dp),
+        tint = palette.container.copy(alpha = 0.3f),
     ) {
         ConstraintLayout(
             Modifier
@@ -885,7 +911,7 @@ fun HomeStatCardNew(
                     .constrainAs(decoration1) {
                         top.linkTo(parent.top, margin = -50.dp)
                         end.linkTo(parent.end, margin = -50.dp)
-                    }, colorFilter = ColorFilter.tint(palette.container)
+                    }, colorFilter = ColorFilter.tint(palette.container), alpha = 0.6f
             )
 
             Image(
@@ -897,13 +923,14 @@ fun HomeStatCardNew(
                         bottom.linkTo(parent.bottom, margin = -80.dp)
                         end.linkTo(parent.end)
                         start.linkTo(parent.start)
-                    }, colorFilter = ColorFilter.tint(palette.container)
+                    }, colorFilter = ColorFilter.tint(palette.container), alpha = 0.6f
             )
         }
     }
 }
 
 
+/** One labelled value inside a summary card. */
 @Composable
 fun HomeStatCardSingleNew(
     modifier: Modifier = Modifier,
@@ -949,6 +976,7 @@ fun HomeStatCardSingleNew(
     }
 }
 
+/** Small card with a labelled value, colored with [palette]. */
 @Composable
 fun HomeStatCard(
     modifier: Modifier = Modifier,
@@ -1017,6 +1045,7 @@ fun HomeStatCard(
 }
 
 
+/** Alternative transaction row. Not used at the moment. */
 @Composable
 fun SingleTransactionNew(
     item: TransactionClass,
@@ -1066,6 +1095,7 @@ fun SingleTransactionNew(
 
 }
 
+/** Date heading above a group of transactions. */
 @Composable
 fun Header(date: String) {
     Text(

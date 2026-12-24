@@ -4,6 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:name=".App"
@@ -21,6 +22,7 @@
         <activity
             android:name=".activity.ComposeMainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.ExpenseTracker.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -41,6 +43,20 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info"/>
         </receiver>
+
+        <receiver
+            android:name=".redesign.system.BillActionReceiver"
+            android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

@@ -31,6 +31,7 @@ val onlyDayName = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
 val only2LetterDate = DateTimeFormatter.ofPattern("dd", Locale.getDefault())
 val dayMonthFormat = DateTimeFormatter.ofPattern("dd MMM", Locale.getDefault())
 
+/** Returns the first day of [prevMonth] and the last day of [nextMonth] in yyyyMMdd form. */
 fun getFirstAndLastDateOfGivenPeriod(prevMonth: LocalDate, nextMonth: LocalDate): Pair<Long, Long> {
 
     val firstDate = prevMonth.withDayOfMonth(1)
@@ -46,24 +47,29 @@ fun getFirstAndLastDateOfGivenPeriod(prevMonth: LocalDate, nextMonth: LocalDate)
 /*
 * Extension Functions for Local Date
 */
+/** Converts this date to a number in yyyyMMdd form, the way dates are stored in the database. */
 fun LocalDate.toLong(): Long {
     return this.format(yearMonthDateLongFormat).toLong()
 }
 
+/** Converts a yyyyMMdd number to a date. */
 fun Long.toLocalDate(): LocalDate {
     val dateString = this.toString()
     return LocalDate.parse(dateString, yearMonthDateLongFormat)
 }
 
 
+/** Formats this date as day and month, such as "05 Mar". */
 fun LocalDate.toDisplayStringForMonth(): String {
     return this.format(DateTimeFormatter.ofPattern("dd MMM")).toString()
 }
 
+/** Formats this date with day, month and year. */
 fun LocalDate.toDisplayStringForMonthWithYear(): String {
     return this.format(showDateFormat).toString()
 }
 
+/** Formats epoch milliseconds as a date, such as "Mar 05,2025". */
 fun Long.toDisplayDate(): String {
     // Create a DateFormatter object for displaying date in specified format.
     val formatter: SimpleDateFormat = SimpleDateFormat("MMM dd,yyyy")
@@ -74,6 +80,7 @@ fun Long.toDisplayDate(): String {
     return formatter.format(calendar.getTime())
 }
 
+/** Returns the epoch milliseconds of midnight UTC on this date. */
 fun LocalDate.toLongMillis(): Long {
     // Convert LocalDate to LocalDateTime at midnight (start of the day)
     val localDateTime = this.atStartOfDay()
@@ -85,6 +92,7 @@ fun LocalDate.toLongMillis(): Long {
     return instant.toEpochMilli()
 }
 
+/** Converts epoch milliseconds to the UTC date in yyyyMMdd form. */
 fun Long.LongMillisToNormalLong(): Long {
     // Convert milliseconds to Instant
     val instant = Instant.ofEpochMilli(this)
@@ -92,26 +100,31 @@ fun Long.LongMillisToNormalLong(): Long {
     return instant.atZone(ZoneOffset.UTC).toLocalDate().toLong()
 }
 
+/** Formats this date with day, month and year. Despite its name, the weekday is not included. */
 fun LocalDate.toDateWithDayName(): String {
     return "${this.format(showDateFormat)}"
 }
 
+/** Formats this date as day and month. */
 fun LocalDate.toDayMonthFormat(): String {
     return this.format(dayMonthFormat)
 }
 
 
+/** Formats an amount with grouping and without decimals. */
 fun parseAmount(amount: BigDecimal): String {
     val formatter = DecimalFormat("##,##,##,###")
     return formatter.format(amount.toFloat())
 }
 
+/** Formats an amount with grouping and two decimals. */
 fun parseAmountWithPrecision(amount: BigDecimal): String {
     val formatter = DecimalFormat("#,##,##0.00")
     return formatter.format(amount.toFloat())
 }
 
 
+/** Maps each date (yyyyMMdd) to its expense and income. */
 fun convertTotalExpenseIncomeClassToMap(totalExpenseIncomeClassList: List<TotalExpenseIncomeClass>): HashMap<Long, Pair<BigDecimal, BigDecimal>> {
     val map = hashMapOf<Long, Pair<BigDecimal, BigDecimal>>()
     totalExpenseIncomeClassList.forEach { it ->
@@ -120,9 +133,11 @@ fun convertTotalExpenseIncomeClassToMap(totalExpenseIncomeClassList: List<TotalE
     return map
 }
 
+/** Returns where this value lies between [min] and [max], reversed: 1 at [min] or below, 0 at [max] or above. */
 fun Float.clamp(min: Float, max: Float): Float =
     (1f - ((this.coerceIn(min, max) - min) / (max - min)))
 
+/** Returns the ten days after [date] in ISO format. */
 fun getNext10Dates(date: LocalDate): List<String> {
     val next10Dates = mutableListOf<String>()
 
@@ -134,18 +149,20 @@ fun getNext10Dates(date: LocalDate): List<String> {
     return next10Dates
 }
 
+/** Returns the ten days before [date] in ISO format, latest first. */
 fun getPrev10Dates(date: LocalDate): List<String> {
 
     val prev10Dates = mutableListOf<String>()
 
     for (i in 1..10) {
-        val nextDate = date.plusDays(i.toLong())
-        val formattedDate = nextDate.toNormalString()
+        val prevDate = date.minusDays(i.toLong())
+        val formattedDate = prevDate.toNormalString()
         prev10Dates.add(formattedDate)
     }
     return prev10Dates
 }
 
+/** Returns [date]'s month with the 50 months before and after it, such as "Mar,2025". */
 fun getPreviousAndNext100Months(date: LocalDate): List<String> {
     val allMonths = mutableListOf<String>()
     for (i in 50 downTo 1) {
@@ -165,6 +182,7 @@ fun getPreviousAndNext100Months(date: LocalDate): List<String> {
     return allMonths
 }
 
+/** Returns [date]'s month with the 250 months before and after it, such as "Mar 2025". */
 fun getPreviousAndNext500Months(date: LocalDate): List<String> {
     val allMonths = mutableListOf<String>()
     for (i in 250 downTo 1) {
@@ -184,10 +202,12 @@ fun getPreviousAndNext500Months(date: LocalDate): List<String> {
     return allMonths
 }
 
+/** Returns the number of days from [startDate] to [endDate], counting both. */
 fun getDayDifference(startDate: LocalDate, endDate: LocalDate): Long {
     return Math.abs(ChronoUnit.DAYS.between(startDate, endDate) + 1)
 }
 
+/** Returns 100 Monday to Sunday weeks as text, from 50 weeks ago to 49 weeks ahead. */
 fun getPreviousAndNext100Weeks(): List<String> {
     val currentDate = LocalDate.now()
 
@@ -206,6 +226,7 @@ fun getPreviousAndNext100Weeks(): List<String> {
     return weekList
 }
 
+/** Returns [date] with the 250 days before and after it, formatted with day, month and year. */
 fun getPreviousAndNext500DaysForFilter(date: LocalDate): List<String> {
     val allDates = mutableListOf<String>()
     for (i in 250 downTo 1) {
@@ -225,6 +246,7 @@ fun getPreviousAndNext500DaysForFilter(date: LocalDate): List<String> {
     return allDates
 }
 
+/** Returns [date] with the 250 days before and after it as "weekday,day of month". */
 fun getPreviousAndNext500Days(date: LocalDate): List<String> {
     val allDates = mutableListOf<String>()
     for (i in 250 downTo 1) {
@@ -245,6 +267,7 @@ fun getPreviousAndNext500Days(date: LocalDate): List<String> {
     return allDates
 }
 
+/** Returns the first and last day of [localDate]'s month in yyyyMMdd form. */
 fun getFirstAndLastDayOfGivenMonthDate(localDate: LocalDate): Pair<Long, Long> {
     val firstDayOfMonth = localDate.withDayOfMonth(1)
     // Get the last day of the month
@@ -253,6 +276,7 @@ fun getFirstAndLastDayOfGivenMonthDate(localDate: LocalDate): Pair<Long, Long> {
     return Pair(firstDayOfMonth.toLong(), lastDayOfMonth.toLong())
 }
 
+/** Returns a 42 day calendar grid for [localDate]'s month, filled up with days of the months around it. */
 fun getCalendarForMonthFromDate(localDate: LocalDate): List<LocalDate> {
     // Get the first day of the month
     val firstDayOfMonth = localDate.withDayOfMonth(1)
@@ -293,6 +317,7 @@ fun getCalendarForMonthFromDate(localDate: LocalDate): List<LocalDate> {
 }
 
 
+/** Returns [date] with the 50 days before and after it in ISO format. */
 fun getPreviousAndNextDays(date: LocalDate): MutableList<String> {
     val allDates = mutableListOf<String>()
 
@@ -312,46 +337,61 @@ fun getPreviousAndNextDays(date: LocalDate): MutableList<String> {
     return allDates
 }
 
+/** Parses text in yyyyMMdd form as a date. */
 fun String.toLocalDate() = run { LocalDate.parse(this, yearMonthDateLongFormat) }
 
+/** Formats this date in ISO format, such as "2025-03-05". */
 fun LocalDate.toNormalString() = run { this.format(DateTimeFormatter.ISO_LOCAL_DATE) }
 
-fun LocalDate.toDisplayDate() = run { this.format(DateTimeFormatter.ofPattern("MMM dd,YYYY")) }
+/** Formats this date for display, such as "Mar 05,2025". */
+fun LocalDate.toDisplayDate() = run { this.format(DateTimeFormatter.ofPattern("MMM dd,yyyy")) }
 
-//to convert System.currentTimeMillis() to date string
+/** Formats epoch milliseconds as a date, such as "05 Mar 2025". */
 fun convertMillisToDateString(millis: Long): String {
-    val format = SimpleDateFormat("dd MMM YYYY", Locale.getDefault())
+    val format = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
     val date = Date(millis)
     return format.format(date)
 }
 
+/** Returns the digits in [input] as one number, or 0 when there are none. */
 fun extractNumbers(input: String): Long {
     return input.filter { it.isDigit() }.toLongOrDefault(0L)
 }
 
+/** Returns the full name of the current month. */
 fun getCurrentMonthName() =
     run { LocalDate.now().month.getDisplayName(TextStyle.FULL, Locale.getDefault()) }
 
+/** Returns the number of days left in this month, not counting today. */
 fun getRemainingDaysInCurrentMonth(): Long = run {
     val currentDate = LocalDate.now()
     val lastDayOfMonth = currentDate.withDayOfMonth(currentDate.lengthOfMonth())
     return java.time.temporal.ChronoUnit.DAYS.between(currentDate, lastDayOfMonth)
 }
 
+/** Returns today in yyyyMMdd form. */
 fun getCurrentDate() = run { LocalDate.now().toLong() }
 
+/** Returns the first day of this month in yyyyMMdd form. */
 fun getMonthStartDate() =
     run { LocalDate.now().withDayOfMonth(1).toLong() }
 
+/** Returns the last day of this month in yyyyMMdd form. */
 fun getMonthEndDate() =
     run { LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth()).toLong() }
 
+/** Returns the number of days between today and [endDate], also when it has passed. */
 fun getDaysRemaining(endDate: LocalDate): Long = run {
     return Math.abs(java.time.temporal.ChronoUnit.DAYS.between(endDate, LocalDate.now()))
 }
 
 val dayNameList = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
+/**
+ * Returns the days of [monthStartDate]'s month for the budget calendar, marking those within the budget.
+ *
+ * The list starts with placeholder days so that the first day falls under its weekday.
+ */
 fun datesListForMonth(
     monthStartDate: LocalDate,
     budgetMonthStartDate: Long,
@@ -394,6 +434,7 @@ fun datesListForMonth(
     calendarGrid
 }
 
+/** Returns the same calendar grid as [getCalendarForMonthFromDate]. */
 fun getCalendarForMonthFromDateIncludingPrevMont(localDate: LocalDate): List<LocalDate> {
     // Get the first day of the month
     val firstDayOfMonth = localDate.withDayOfMonth(1)
@@ -432,7 +473,7 @@ fun getCalendarForMonthFromDateIncludingPrevMont(localDate: LocalDate): List<Loc
     return calendarGrid
 }
 
-// to get all dates in between 2 Local dates
+/** Returns every date from [startDate] to [endDate] in yyyyMMdd form. */
 fun getValidDatesListFromLong(startDate: LocalDate, endDate: LocalDate): List<Long> {
     return generateSequence(startDate) { date ->
         date.plusDays(1).takeIf { it <= endDate }
@@ -445,25 +486,30 @@ val currentMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("MMM uuuu"
 val currentDay = LocalDate.now().format(DateTimeFormatter.ofPattern("dd"))
 val currentYear = LocalDate.now().format(DateTimeFormatter.ofPattern("uuuu"))
 
+/** Returns the first and last day (yyyyMMdd) of a month such as "Mar 2025". */
 fun getFirstAndLastMonth(month: String) = run {
     val yearMonth = YearMonth.parse(month.trim(), monthWithYearFormat)
     Pair(yearMonth.atDay(1).toLong(), yearMonth.atEndOfMonth().toLong())
 }
 
+/** Formats the month of [date], such as "Mar 2025". */
 fun getMonthFromLocalDate(date: LocalDate) = run {
     date.format(monthWithYearFormat)
 }
 
+/** Converts a month such as "Mar 2025" to its full name without the year. */
 fun convertToWholeMonthName(monthWithYear: String): String = run {
     val yearMonth = YearMonth.parse(monthWithYear.trim(), monthWithYearFormat)
     yearMonth.format(fullMonthNameFormat)
 }
 
+/** Converts a month such as "Mar 2025" to its full name with the year. */
 fun convertMonthShortToFullName(monthWithYear: String) = run {
     val yearMonth = YearMonth.parse(monthWithYear.trim(), monthWithYearFormat)
     yearMonth.format(fullMonthNameWithYearFormat)
 }
 
+/** Returns each day of a month such as "Mar 2025" as a "5 Wed" label with its yyyyMMdd date. */
 fun getAllDatesWithDayNameForMonth(monthYear: String): List<Pair<String, Long>> {
     // Parse the input string (e.g., "Feb 2024") into a YearMonth object
     val formatter = DateTimeFormatter.ofPattern("MMM yyyy")
@@ -481,13 +527,14 @@ fun getAllDatesWithDayNameForMonth(monthYear: String): List<Pair<String, Long>> 
     }
 }
 
+/** Returns how many months [month], such as "Mar 2025", is from the current one. Past months are negative. */
 fun calculateEffectivePage(month: String) = run {
     val yearMonth: YearMonth = YearMonth.parse(month.trim(), monthWithYearFormat)
     val currentMonth: YearMonth = YearMonth.now()
     currentMonth.until(yearMonth, ChronoUnit.MONTHS)
 }
 
-// to get all dates in between 2 Local dates
+/** Returns each day from [startDate] to [endDate] as a "5 Wed" label with its yyyyMMdd date. */
 fun getDatesBetween(startDate: LocalDate, endDate: LocalDate): List<Pair<String, Long>> {
     return generateSequence(startDate) { date ->
         date.plusDays(1).takeIf { it <= endDate }
@@ -501,7 +548,7 @@ fun getDatesBetween(startDate: LocalDate, endDate: LocalDate): List<Pair<String,
     }.toList()
 }
 
-//get month in between dates for Budget Calender
+/** Returns every month from [startDate] to [endDate], both included. */
 fun getMonthsBetween(startDate: LocalDate, endDate: LocalDate): List<YearMonth> {
     val months = mutableListOf<YearMonth>()
     var current = YearMonth.from(startDate)
@@ -514,11 +561,13 @@ fun getMonthsBetween(startDate: LocalDate, endDate: LocalDate): List<YearMonth> 
     return months
 }
 
+/** Returns every date of [monthYear]. */
 fun getAllDatesInMonth(monthYear: YearMonth): List<LocalDate> {
     val daysInMonth = monthYear.lengthOfMonth() // Get total days in the month
     return (1..daysInMonth).map { day -> LocalDate.of(monthYear.year, monthYear.monthValue, day) }
 }
 
+/** Converts a 24-hour value to its 12-hour value and AM or PM. [minute] is not used. */
 fun convertTo12HourFormat(hour24: Int, minute: Int): Pair<Int, String> {
     return when {
         hour24 == 0 -> Pair(12, "AM")  // 00:00 becomes 12 AM
@@ -528,10 +577,12 @@ fun convertTo12HourFormat(hour24: Int, minute: Int): Pair<Int, String> {
     }
 }
 
+/** Formats a 12-hour time, such as "9:05 PM". */
 fun formatTimeForDisplay(hour: Int, minute: Int, amPm: String): String {
     return String.format("%d:%02d %s", hour, minute, amPm)
 }
 
+/** Returns the epoch milliseconds of a date and time in [zoneId]. */
 fun convertToEpochMillis(
     date: LocalDate,
     hour: Int,
@@ -542,6 +593,7 @@ fun convertToEpochMillis(
     return localDateTime.atZone(zoneId).toInstant().toEpochMilli()
 }
 
+/** Returns the hour and minute of [millis] in the device's time zone. */
 fun extractTimeFromMillis(millis: Long): Pair<Int, Int> {
     val instant = Instant.ofEpochMilli(millis)
     val zonedDateTime = instant.atZone(ZoneId.systemDefault())

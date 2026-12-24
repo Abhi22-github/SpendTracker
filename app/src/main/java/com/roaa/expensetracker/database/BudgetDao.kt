@@ -22,23 +22,32 @@ import java.time.LocalDate
 @Dao
 interface BudgetDao {
     //Normal
+    /** Inserts a budget, replacing one with the same id, and returns its id. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(budgetModelClass: BudgetModelClass): Long
 
+    /** Deletes a budget. */
     @Delete
     suspend fun delete(budgetModelClass: BudgetModelClass)
 
+    /** Updates a budget. */
     @Update
     suspend fun update(budgetModelClass: BudgetModelClass)
 
-    @Query("SELECT SUM(amount) FROM transaction_table where date = :date and type = :type")
+    /**
+     * Returns the total for [date] (yyyyMMdd) and [type], counting only transactions included in the budget,
+     * or null when there are none.
+     */
+    @Query("SELECT SUM(amount) FROM transaction_table where date = :date and type = :type and includeInRespectiveBudget = 1")
     suspend fun getTotalAmountForDate(date: Long, type: String): BigDecimal?
 
+    /** Deletes every budget. */
     @Query("DELETE FROM budget_table")
     suspend fun deleteAllBudget()
 
+    /** Returns the budget with the given [id], or null when it does not exist. */
     @Query("SELECT * FROM budget_table WHERE budgetId = :id")
-    suspend fun getBudgetById(id: Long): BudgetModelClass
+    suspend fun getBudgetById(id: Long): BudgetModelClass?
 
     @get:Query("SELECT * FROM budget_table WHERE isActive = 1")
     val getCurrentBudget: Flow<BudgetModelClass>
@@ -54,24 +63,30 @@ interface BudgetDao {
     @get:Query("SELECT * FROM budget_table WHERE isActive = 1")
     val getCurrentBudgetWithDays: Flow<BudgetWithDayDetails?>
 
+    /** Observes a budget together with its days. */
     @Query("SELECT * FROM budget_table WHERE budgetId == :budgetId ")
     fun getBudgetWithDays(budgetId: Long): Flow<BudgetWithDayDetails?>
 
 
     // Transaction Supporting
 
+    /** Inserts a budget day, replacing one with the same id, and returns its row id. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDays(budgetDayModelClass: BudgetDayModelClass): Long
 
+    /** Updates a budget day. */
     @Update(onConflict = OnConflictStrategy.REPLACE)
     suspend fun updateDays(budgetDayModelClass: BudgetDayModelClass)
 
+    /** Deletes a budget day. */
     @Delete
     suspend fun removeDays(budgetDayModelClass: BudgetDayModelClass)
 
+    /** Returns the day of a budget for [date] (yyyyMMdd), or null when the budget has no such day. */
     @Query("SELECT * FROM budget_day_table WHERE date == :date AND budgetId == :budgetId")
     fun getSingleBudgetDay(date: Long, budgetId: Long): BudgetDayModelClass?
 
+    /** Sets the amount available on one budget day. */
     @Query("UPDATE budget_day_table SET budgetAmount = :newBudgetAmount WHERE date = :date AND budgetDayId = :budgetDayId AND  budgetId = :budgetId ")
     suspend fun updateBudgetAmount(
         date: Long,
@@ -81,11 +96,18 @@ interface BudgetDao {
     )
 
     //Transactions
+    /**
+     * Saves a budget with one day per date, counting what was already spent, and applies its distribution
+     * method.
+     *
+     * @param validDatesListFromLong dates of the budget in yyyyMMdd form
+     * @return the id of the saved budget
+     */
     @Transaction
     suspend fun insertWithDayDetails(
         budgetModelClass: BudgetModelClass, validDatesListFromLong: List<Long>
-    ) {
-        val transactionId = insert(budgetModelClass)
+    ): Long {
+        val savedBudgetId = insert(budgetModelClass)
         for (date in validDatesListFromLong) {
             val budgetDayClass = BudgetDayModelClass(
                 budgetDayId = 0L,
@@ -95,7 +117,7 @@ interface BudgetDao {
                 totalIncome = getTotalAmountForDate(date, INCOME) ?: BigDecimal.ZERO,
                 totalExpenseTransactionCount = 0L,
                 totalIncomeTransactionCount = 0L,
-                budgetId = transactionId
+                budgetId = savedBudgetId
             )
             insertDays(budgetDayClass)
         }
@@ -114,8 +136,16 @@ interface BudgetDao {
                 }
             }
         }
+        return savedBudgetId
     }
 
+    /**
+     * Updates a budget and its days: adds new dates, removes dropped ones and reapplies the distribution
+     * method.
+     *
+     * @param validDatesListFromLong the new dates of the budget in yyyyMMdd form
+     * @param validDatesListFromPreviousBudget the days the budget had before
+     */
     @Transaction
     suspend fun updateWithDayDetails(
         budgetModelClass: BudgetModelClass,
@@ -170,6 +200,7 @@ interface BudgetDao {
         }
     }
 
+    /** Resets every day to the budget's daily amount. */
     suspend fun defaultDistributionLogicForBudget(currentBudget: BudgetWithDayDetails?) {
         currentBudget?.let {
             val budgetDays = it.budgetAllDays.toMutableList().sortedBy { it.date }.toMutableList()
@@ -184,7 +215,10 @@ interface BudgetDao {
         }
     }
 
-    //even distribution logic for budget to distribute remaining amount equally
+    /**
+     * Shares what is left of the total equally over the remaining days, after each past day that was not
+     * overspent.
+     */
     suspend fun evenDistributionLogicForBudget(currentBudget: BudgetWithDayDetails?) {
         currentBudget?.let {
             val budgetDays = it.budgetAllDays.toMutableList().sortedBy { it.date }.toMutableList()
@@ -228,7 +262,10 @@ interface BudgetDao {
         }
     }
 
-    //Spillover Budget Distribution Logic
+    /**
+     * Carries the unspent amount of a day over to the next one. After an overspent day the daily amount
+     * applies again.
+     */
     suspend fun spillOverDistributionLogicForBudget(currentBudget: BudgetWithDayDetails?) {
         currentBudget?.let {
             val budgetDays = it.budgetAllDays.toMutableList().sortedBy { it.date }.toMutableList()

@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
 
+/** Card comparing [spend] with [budget]. Tapping it flips between spent and remaining. */
 @Composable
 fun SpendsBudgetCard(
     modifier: Modifier = Modifier,
@@ -69,6 +70,7 @@ fun SpendsBudgetCard(
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
+        /** Runs the wave animation in an endless loop. */
         fun anim() {
             coroutineScope.launch {
                 shift.animateTo(
@@ -141,6 +143,7 @@ fun SpendsBudgetCard(
     )
 }
 
+/** Home screen version of [SpendsBudgetCard]. [budget] must not be zero. */
 @Composable
 fun SpendsBudgetCardForHomeScreen(
     modifier: Modifier = Modifier,
@@ -170,6 +173,7 @@ fun SpendsBudgetCardForHomeScreen(
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
+        /** Runs the wave animation in an endless loop. */
         fun anim() {
             coroutineScope.launch {
                 shift.animateTo(

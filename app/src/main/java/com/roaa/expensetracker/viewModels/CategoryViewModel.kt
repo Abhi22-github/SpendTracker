@@ -46,6 +46,7 @@ class CategoryViewModel @Inject constructor(private val categoryRepository: Cate
         getOnlyIncomeCategoryNames()
     }
 
+    /** Loads all categories into the UI state. */
     fun getAllCategoriesFromDatabase() {
         viewModelScope.launch {
             loading()
@@ -59,6 +60,7 @@ class CategoryViewModel @Inject constructor(private val categoryRepository: Cate
     }
 
 
+    /** Loads the active expense categories into the UI state. */
     fun getOnlyExpenseCategoryNames() {
         viewModelScope.launch {
             loading()
@@ -70,6 +72,7 @@ class CategoryViewModel @Inject constructor(private val categoryRepository: Cate
         }
     }
 
+    /** Shows the expense or income categories in the category list, depending on [type]. */
     fun getCorrespondingList(type: String) {
         viewModelScope.launch {
             if (type == EXPENSE) {
@@ -85,6 +88,7 @@ class CategoryViewModel @Inject constructor(private val categoryRepository: Cate
     }
 
 
+    /** Loads the active income categories into the UI state. */
     fun getOnlyIncomeCategoryNames() {
         viewModelScope.launch {
             loading()
@@ -99,13 +103,14 @@ class CategoryViewModel @Inject constructor(private val categoryRepository: Cate
 
 
 
-    //to delete categories from database
+    /** Deletes a category. */
     fun deleteCategoryFromDatabase(categoryClass: CategoryClass) {
         viewModelScope.launch {
             categoryRepository.delete(categoryClass)
         }
     }
 
+     /** Adds the category when its id is 0, otherwise updates it. */
      fun storeCategoryInDatabase(categoryClass: CategoryClass) {
         if (categoryClass.categoryId == 0L) {
             //new category insert
@@ -120,28 +125,38 @@ class CategoryViewModel @Inject constructor(private val categoryRepository: Cate
         }
     }
 
+    /** Moves all transactions of [firstCategory] to [secondCategory] and deletes [firstCategory]. */
     fun migrateCategoryTransactions(firstCategory: CategoryClass, secondCategory: CategoryClass) {
         viewModelScope.launch {
             categoryRepository.migrateCategoryTransactions(firstCategory, secondCategory)
         }
     }
+    /** Deletes a category together with its transactions. */
     fun deleteCategoryWithTransactions(categoryClass: CategoryClass) {
         viewModelScope.launch {
             categoryRepository.deleteCategoryWithTransactions(categoryClass)
         }
     }
+    /** Sets the UI state to loading. */
     fun loading() {
         _uiState.value = UiState.Loading
     }
 
+    /** Sets the UI state to success. */
     fun completed() {
         _uiState.value = UiState.Success
     }
 
+    /** Sets the UI state to an error. */
     fun error(error: Throwable) {
         _uiState.value = UiState.Error(error.toString())
     }
 
+    /**
+     * Builds a category from the form and saves it. The values are not checked here.
+     *
+     * @param categoryId 0 to add a category, otherwise the category to update
+     */
     fun validateCategoryData(
         categoryId: Long,
         categoryName: String,

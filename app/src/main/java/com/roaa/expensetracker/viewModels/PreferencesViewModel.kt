@@ -29,6 +29,7 @@ import javax.inject.Inject
 @HiltViewModel
 class PreferencesViewModel @Inject constructor(private val preferenceManager: PreferenceManager) :
     ViewModel() {
+    /** Saves the theme mode. */
     fun saveTheme(state: String) {
         viewModelScope.launch {
             preferenceManager.saveThemeValue(state, THEME_MODE)
@@ -38,6 +39,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val getThemeMode = preferenceManager.getThemeValue(THEME_MODE)
 
+    /** Saves whether the user has finished the introduction. */
     fun saveOnboardingState(state: Boolean) {
         viewModelScope.launch {
             preferenceManager.saveBooleanValue(state, IS_ONBOARDING_COMPLETED)
@@ -46,6 +48,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val isUserOnboarded = preferenceManager.getBooleanValue(IS_ONBOARDING_COMPLETED)
 
+    /** Saves whether experimental features are shown. */
     fun setExperimentalComponentsState(state: Boolean) {
         viewModelScope.launch {
             preferenceManager.saveBooleanValue(state, SHOW_EXPERIMENTAL_COMPONENTS)
@@ -54,6 +57,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val showExperimentalComponent = preferenceManager.getBooleanValue(SHOW_EXPERIMENTAL_COMPONENTS)
 
+    /** Saves the id of the primary account. */
     fun setPrimaryAccountNumber(position: Long) {
         viewModelScope.launch {
             preferenceManager.saveLongValue(position, PRIMARY_BANK_ACCOUNT)
@@ -62,6 +66,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val getPrimaryAccountNumber = preferenceManager.getLongValue(PRIMARY_BANK_ACCOUNT)
 
+    /** Saves the primary account. */
     fun setPrimaryAccount(bankAccountsClass: BankAccountsClass) {
         viewModelScope.launch {
             preferenceManager.setPrimaryBankAccount(bankAccountsClass)
@@ -71,6 +76,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
     val getPrimaryAccount = preferenceManager.getPrimaryBankAccount()
 
 
+    /** Saves the budget's amounts and dates in the preferences. */
     fun saveBudget(
         totalAmountForMonth: Float,
         totalAmountPerDay: Float,
@@ -91,6 +97,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val getTotalAmountPerDay = preferenceManager.getFloatValue(TOTAL_BUDGET_PER_DAY)
 
+    /** Saves whether a budget is set. */
     fun setBudgetState(budgetState: Boolean) {
         viewModelScope.launch {
             preferenceManager.saveBooleanValue(budgetState, IS_BUDGET_SET)
@@ -99,6 +106,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val isBudgetSet = preferenceManager.getBooleanValue(IS_BUDGET_SET)
 
+    /** Remembers that the app has been started before. */
     fun setFirstStartupCompleted() {
         viewModelScope.launch {
             preferenceManager.saveBooleanValue(true, IS_APP_FIRST_STARTUP)
@@ -108,6 +116,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
     val isNotFirstStartup = preferenceManager.getBooleanValue(IS_APP_FIRST_STARTUP)
 
 
+    /** Saves the chosen currency. */
     fun setCurrency(currencyClass: CurrencyClass) {
         viewModelScope.launch {
             preferenceManager.setCurrency(currencyClass)
@@ -116,6 +125,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val getCurrency = preferenceManager.getCurrency()
 
+    /** Remembers the expense category used last. */
     fun setLastUsedExpenseCategoryId(id: Long) {
         viewModelScope.launch {
             preferenceManager.saveLongValue(id, LAST_USED_EXPENSE_CATEGORY_ID)
@@ -124,6 +134,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val getLastExpenseCategory = preferenceManager.getLongValue(LAST_USED_EXPENSE_CATEGORY_ID)
 
+    /** Remembers the income category used last. */
     fun setLastUsedIncomeCategoryId(id: Long) {
         viewModelScope.launch {
             preferenceManager.saveLongValue(id, LAST_USED_INCOME_CATEGORY_ID)
@@ -132,6 +143,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val getLastIncomeCategory = preferenceManager.getLongValue(LAST_USED_INCOME_CATEGORY_ID)
 
+    /** Saves whether a fixed default category is used instead of the last used one. */
     fun setPreDefaultCategoryStatus(state: Boolean) {
         viewModelScope.launch {
             preferenceManager.saveBooleanValue(state, IS_ONE_DEFAULT_CATEGORY_SET)
@@ -140,6 +152,7 @@ class PreferencesViewModel @Inject constructor(private val preferenceManager: Pr
 
     val getPreDefaultCategoryStatus = preferenceManager.getBooleanValue(IS_ONE_DEFAULT_CATEGORY_SET)
 
+    /** Remembers the account used last. */
     fun setLastUsedBankId(id: Long) {
         viewModelScope.launch {
             preferenceManager.saveLongValue(id, LAST_USED_BANK_ID)

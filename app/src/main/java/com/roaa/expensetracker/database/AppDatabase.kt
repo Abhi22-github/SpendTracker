@@ -12,24 +12,45 @@ import com.roaa.expensetracker.model.BudgetDayModelClass
 import com.roaa.expensetracker.model.BudgetModelClass
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.model.TransactionClass
+import com.roaa.expensetracker.redesign.data.AccountExtra
+import com.roaa.expensetracker.redesign.data.Bill
+import com.roaa.expensetracker.redesign.data.CategoryLimit
+import com.roaa.expensetracker.redesign.data.CategoryOrder
+import com.roaa.expensetracker.redesign.data.Goal
+import com.roaa.expensetracker.redesign.data.GoalContribution
+import com.roaa.expensetracker.redesign.data.MonthlyBudget
+import com.roaa.expensetracker.redesign.data.PendingExpense
+import com.roaa.expensetracker.redesign.data.RedesignDao
+import com.roaa.expensetracker.redesign.data.SavedSearch
+import com.roaa.expensetracker.redesign.data.ShopCategory
+import com.roaa.expensetracker.redesign.data.TransactionExtra
 
 
 @TypeConverters(RoomConverters::class)
 @Database(
-    entities = [TransactionClass::class, CategoryClass::class, BankAccountsClass::class, BudgetModelClass::class, BudgetDayModelClass::class, BankAmountCorrectionsClass::class],
-    version = 2,
+    entities = [TransactionClass::class, CategoryClass::class, BankAccountsClass::class, BudgetModelClass::class, BudgetDayModelClass::class, BankAmountCorrectionsClass::class,
+        MonthlyBudget::class, CategoryLimit::class, CategoryOrder::class, AccountExtra::class, TransactionExtra::class, Bill::class,
+        Goal::class, GoalContribution::class, PendingExpense::class, ShopCategory::class, SavedSearch::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
 
     // below line is to create
-    // abstract variable for dao.
+    /** Access to transactions. */
     abstract fun transactionDao(): TransactionDao
+    /** Access to categories. */
     abstract fun categoryDao(): CategoryDao
+    /** Access to bank accounts. */
     abstract fun bankAccountsDao(): BankAccountDao
+    /** Access to budgets. */
     abstract fun budgetDao(): BudgetDao
+    /** Access to the days of each budget. */
     abstract fun budgetDayDao(): BudgetDayDao
+    /** Access to the bank balance corrections. */
     abstract fun dailyBalanceDao(): BankAccountCorrectionsDao
+    /** Access to the monthly budgets, bills, goals and other data of the redesign. */
+    abstract fun redesignDao(): RedesignDao
 
     companion object {
         // below line is to create a callback for our room database.

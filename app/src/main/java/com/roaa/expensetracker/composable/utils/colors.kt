@@ -10,6 +10,7 @@ import com.roaa.expensetracker.composable.isNightMode
 import kotlin.math.ceil
 import kotlin.math.floor
 
+/** Mixes two colors: [angle] 0 gives [colorA] and 1 gives [colorB]. */
 fun combineColors(colorA: Color, colorB: Color, angle: Float = 0.5F): Color {
     val colorAPart = (1F - angle) * 2
     val colorBPart = angle * 2
@@ -21,6 +22,7 @@ fun combineColors(colorA: Color, colorB: Color, angle: Float = 0.5F): Color {
     )
 }
 
+/** Picks the color at position [angle], from 0 to 1, in a gradient through [colors]. */
 fun combineColors(colors: List<Color>, angle: Float = 0.5F): Color {
     val approximateIndex = (colors.size - 1) * angle
     val colorA = colors[floor(approximateIndex).toInt()]
@@ -29,6 +31,7 @@ fun combineColors(colors: List<Color>, angle: Float = 0.5F): Color {
     return combineColors(colorA, colorB, approximateIndex - floor(approximateIndex))
 }
 
+/** Picks the two [colors] around position [angle], from 0 to 1, and mixes them by [angle]. */
 fun combineColorsBasedOnPercentage(colors: List<Color>, angle: Float = 0.1F): Color {
     val approximateIndex = (colors.size - 1) * angle
     val colorA = colors[floor(approximateIndex).toInt()]
@@ -37,6 +40,7 @@ fun combineColorsBasedOnPercentage(colors: List<Color>, angle: Float = 0.1F): Co
     return combineColors(colorA, colorB, angle)
 }
 
+/** Mixes two colors: [angle] 0 gives [colorA] and 1 gives [colorB]. */
 fun combineColorsBasedOnPercentage(colorA: Color, colorB: Color, angle: Float = 0.1F): Color {
     val colorAPart = (1F - angle) * 2
     val colorBPart = angle * 2
@@ -48,20 +52,24 @@ fun combineColorsBasedOnPercentage(colorA: Color, colorB: Color, angle: Float = 
     )
 }
 
+/** Shifts [designColor] towards [sourceColor], the theme's primary color by default. */
 @Composable
 fun harmonize(designColor: Color, sourceColor: Color = MaterialTheme.colorScheme.primary): Color {
     return harmonizeWithColor(designColor, sourceColor)
 }
 
+/** Shifts the hue of [designColor] towards [sourceColor]. */
 fun harmonizeWithColor(designColor: Color, sourceColor: Color): Color {
     return Color(Blend.harmonize(designColor.toArgb(), sourceColor.toArgb()))
 }
 
+/** Builds a palette from [color] for the current theme. */
 @Composable
 fun toPalette(color: Color, darkTheme: Boolean = isNightMode()): HarmonizedColorPalette {
     return toPaletteWithTheme(color, darkTheme)
 }
 
+/** Builds a dark or light palette from [color]. */
 fun toPaletteWithTheme(color: Color, darkTheme: Boolean): HarmonizedColorPalette {
     return if (darkTheme) {
         darkFromCorePalette(color)
@@ -81,6 +89,7 @@ data class HarmonizedColorPalette(
     val onSurfaceVariant: Color,
 )
 
+/** Builds the light theme palette for [color]. */
 fun lightFromCorePalette(color: Color): HarmonizedColorPalette {
     val contentOfPalette = CorePalette.contentOf(color.toArgb())
     val ofPalette = CorePalette.of(color.toArgb())
@@ -97,6 +106,7 @@ fun lightFromCorePalette(color: Color): HarmonizedColorPalette {
     )
 }
 
+/** Builds the dark theme palette for [color]. */
 private fun darkFromCorePalette(color: Color): HarmonizedColorPalette {
     val contentOfPalette = CorePalette.contentOf(color.toArgb())
     val ofPalette = CorePalette.of(color.toArgb())
@@ -113,6 +123,7 @@ private fun darkFromCorePalette(color: Color): HarmonizedColorPalette {
     )
 }
 
+/** Returns this color darkened by [factor], where 0 changes nothing and 1 gives black. */
 fun Color.darken(factor: Float = 0.4f): Color {
     val red = (red * (1 - factor)).coerceIn(0f, 1f)
     val green = (green * (1 - factor)).coerceIn(0f, 1f)

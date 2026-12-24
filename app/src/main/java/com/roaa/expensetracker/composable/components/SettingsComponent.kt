@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.roaa.expensetracker.composable.screens.radioButtonColors
 
 
+/** Labelled radio button, selected when [themeSelected] equals [labelText]. */
 @Composable
 fun SingleItemRadioButton(
     labelText: String,

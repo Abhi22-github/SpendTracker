@@ -9,11 +9,12 @@
         <include .../>
         <exclude .../>
         -->
+        <!-- The key that checks the PIN never leaves the phone, so a restored PIN could not be entered -->
+        <exclude domain="sharedpref" path="app_lock.xml" />
+        <exclude domain="file" path="receipts/" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <!-- The key that checks the PIN never leaves the phone, so a restored PIN could not be entered -->
+        <exclude domain="sharedpref" path="app_lock.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

@@ -39,6 +39,12 @@ import com.roaa.expensetracker.composable.utils.toPalette
 import com.roaa.expensetracker.viewModels.DaileBudgetState
 import java.math.BigDecimal
 
+/**
+ * Pill showing the budget left for the day, with an animated background.
+ *
+ * @param oldPercent share left before the amount being entered
+ * @param percent share left including the amount being entered
+ */
 @Composable
 fun RowScope.RestBudgetPill(
     totalExpenseAmountForDate: BigDecimal,
@@ -122,6 +128,7 @@ fun RowScope.RestBudgetPill(
     }
 }
 
+/** Runs [block] in a separate layer, so blend modes only affect what it draws. */
 fun ContentDrawScope.drawWithLayer(block: ContentDrawScope.() -> Unit) {
     with(drawContext.canvas.nativeCanvas) {
         val checkPoint = saveLayer(null, null)
@@ -130,6 +137,7 @@ fun ContentDrawScope.drawWithLayer(block: ContentDrawScope.() -> Unit) {
     }
 }
 
+/** Draws the content through [block] in a separate layer. */
 fun Modifier.drawWithLayer(block: ContentDrawScope.() -> Unit) = this.then(
     Modifier.drawWithContent {
         drawWithLayer {

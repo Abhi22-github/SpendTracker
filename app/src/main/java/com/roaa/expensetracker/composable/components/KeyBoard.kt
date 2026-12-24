@@ -14,6 +14,7 @@ import com.roaa.expensetracker.composable.ExpenseTrackerTheme
 
 val BUTTON_GAP = 3.dp
 
+/** On-screen number pad for entering amounts. */
 @Composable
 fun KeyBoard(modifier: Modifier) {
     Row(modifier

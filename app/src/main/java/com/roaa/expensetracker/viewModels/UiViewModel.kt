@@ -29,6 +29,7 @@ class UiViewModel @Inject constructor() : ViewModel() {
     var isBudgetExceededNotificationIsSent = MutableStateFlow(false)
     //var errorStatusMessage = MutableStateFlow<String>("")
 
+    /** Sets the message shown in error rows. */
     fun setErrorMessage(message: String) {
         ErrorManager.errorMessage.value = message
     }

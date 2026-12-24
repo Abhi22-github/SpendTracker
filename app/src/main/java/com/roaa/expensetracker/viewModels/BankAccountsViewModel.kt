@@ -56,6 +56,7 @@ class BankAccountsViewModel @Inject constructor(private val bankAccountRepositor
         getSingleBankAccount(1)
     }
 
+    /** Loads an account and keeps it as the selected one. */
     fun getSingleBankAccount(id: Long) {
         viewModelScope.launch {
             loading()
@@ -67,12 +68,14 @@ class BankAccountsViewModel @Inject constructor(private val bankAccountRepositor
         }
     }
 
+    /** Observes the account with the given [id]. */
     fun getSingleBankAccountForCompose(id: Long): Flow<BankAccountsClass> {
 
         return bankAccountRepository.getSingleBankAccount(id)
 
     }
 
+    /** Loads all active accounts into the account list state. */
     fun getAllBankAccounts() {
         viewModelScope.launch {
             loading()
@@ -83,6 +86,7 @@ class BankAccountsViewModel @Inject constructor(private val bankAccountRepositor
         }
     }
 
+    /** Loads all active accounts except cash into their list state. */
     fun getAllBankAccountsExceptCash() {
         viewModelScope.launch {
             loading()
@@ -93,20 +97,29 @@ class BankAccountsViewModel @Inject constructor(private val bankAccountRepositor
         }
     }
 
+    /** Observes all active accounts, cash included. */
     fun getAllBankAccountsExcept(): Flow<List<BankAccountsClass>> {
         return bankAccountRepository.allBankAccounts
     }
 
+    /** Observes all active accounts except cash. */
     fun getAllBankAccountsExceptCashCompose(): Flow<List<BankAccountsClass>> {
         return bankAccountRepository.allBankAccountsExceptCash
     }
 
+    /** Deletes an account. */
     fun deleteBankAccount(bankAccountsClass: BankAccountsClass) {
         viewModelScope.launch {
             bankAccountRepository.delete(bankAccountsClass)
         }
     }
 
+    /**
+     * Builds an account from the form and saves it. The balance counts from now on.
+     *
+     * @param id 0 to add an account, otherwise the account to update
+     * @param bankAccountsClass the account before the change; its creation date is kept
+     */
     fun createObjectAndStoreIt(
         id: Long,
         bankAmount: String,
@@ -135,6 +148,7 @@ class BankAccountsViewModel @Inject constructor(private val bankAccountRepositor
         storeBankAccount(bankAccountObj,bankAccountsClass)
     }
 
+    /** Adds the account when its id is 0, otherwise updates it, and records the balance change. */
     fun storeBankAccount(
         bankAccountsClass: BankAccountsClass,
         oldBankAccount: BankAccountsClass
@@ -153,12 +167,14 @@ class BankAccountsViewModel @Inject constructor(private val bankAccountRepositor
 
     }
 
+    /** Moves all transactions of [firstBank] to [secondBank] and deletes [firstBank]. */
     fun migrateTransactions(firstBank: BankAccountsClass, secondBank: BankAccountsClass) {
         viewModelScope.launch {
             bankAccountRepository.migrateTransactions(firstBank, secondBank)
         }
     }
 
+    /** Deletes an account together with its transactions. */
     fun deleteBankAccountWithTransactions(bank: BankAccountsClass) {
         viewModelScope.launch {
             bankAccountRepository.deleteBankAccountWithTransactions(bank)
@@ -166,14 +182,17 @@ class BankAccountsViewModel @Inject constructor(private val bankAccountRepositor
     }
 
 
+    /** Sets the UI state to loading. */
     fun loading() {
         _uiState.value = UiState.Loading
     }
 
+    /** Sets the UI state to success. */
     fun completed() {
         _uiState.value = UiState.Success
     }
 
+    /** Sets the UI state to an error. */
     fun error(error: Throwable) {
         _uiState.value = UiState.Error(error.toString())
     }

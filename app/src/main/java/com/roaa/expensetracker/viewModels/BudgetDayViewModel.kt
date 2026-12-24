@@ -24,16 +24,19 @@ class BudgetDayViewModel @Inject constructor(private val budgetDayRepository: Bu
     val uiState: StateFlow<UiState> = _uiState
 
 
+    /** Observes the days of all budgets. */
     fun getAllBudgets(): Flow<List<BudgetDayModelClass>> {
         return budgetDayRepository.allDaysForAllBudgets
     }
 
+    /** Deletes a budget day. */
     fun deleteBudget(budgetDayModelClass: BudgetDayModelClass) {
         viewModelScope.launch {
             budgetDayRepository.delete(budgetDayModelClass)
         }
     }
 
+    /** Builds a budget from the given values, but does not save it. */
     fun createObjectAndStoreIt(
         totalAMountForMonth: BigDecimal,
         totalAmountPerDay: BigDecimal,
@@ -57,6 +60,7 @@ class BudgetDayViewModel @Inject constructor(private val budgetDayRepository: Bu
     }
 
 
+    /** Adds a budget day. */
     fun insertBudgetDays(budgetDayModelClass: BudgetDayModelClass) {
         //updating existing account
         viewModelScope.launch {
@@ -65,6 +69,7 @@ class BudgetDayViewModel @Inject constructor(private val budgetDayRepository: Bu
     }
 
 
+    /** Updates a budget day. */
     fun updateBudgetDays(budgetDayModelClass: BudgetDayModelClass) {
         //updating existing account
         viewModelScope.launch {
@@ -73,14 +78,17 @@ class BudgetDayViewModel @Inject constructor(private val budgetDayRepository: Bu
     }
 
 
+    /** Sets the UI state to loading. */
     fun loading() {
         _uiState.value = UiState.Loading
     }
 
+    /** Sets the UI state to success. */
     fun completed() {
         _uiState.value = UiState.Success
     }
 
+    /** Sets the UI state to an error. */
     fun error(error: Throwable) {
         _uiState.value = UiState.Error(error.toString())
     }

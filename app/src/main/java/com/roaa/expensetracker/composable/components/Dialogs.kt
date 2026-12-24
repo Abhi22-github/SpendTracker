@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.composable.components
 
+import com.roaa.expensetracker.composable.glass.GlassDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -74,6 +75,7 @@ import com.roaa.expensetracker.utilities.utilityModalClass.defaultBank
 import com.roaa.expensetracker.utilities.utilityModalClass.defaultCategoryClass
 
 
+/** Animation with [text], shown when there is nothing to list. */
 @Composable
 fun EmptyScreen(text: String = "No Transactions found") {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.empty_screen_animation))
@@ -94,6 +96,7 @@ fun EmptyScreen(text: String = "No Transactions found") {
     }
 }
 
+/** Dialog asking the user to confirm or cancel an action. */
 @Composable
 fun ConfirmationAlertDialog(
     onDismissRequest: () -> Unit,
@@ -136,7 +139,11 @@ fun ConfirmationAlertDialog(
     )
 }
 
-//For bank account
+/**
+ * Sheet asking what to do with an account's transactions before the account is deleted.
+ *
+ * @param shouldEnableTheMigration whether moving the transactions to another account is offered
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionConfirmation(
@@ -161,6 +168,8 @@ fun ActionConfirmation(
     }
 
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             onDismissRequest()
         },
@@ -181,6 +190,7 @@ fun ActionConfirmation(
     }
 }
 
+/** Content of [ActionConfirmation]: the delete options and the confirm button. */
 @Composable
 fun ActionConfirmationBottomSheetContent(
     modifier: Modifier = Modifier,
@@ -224,6 +234,7 @@ fun ActionConfirmationBottomSheetContent(
     }
 }
 
+/** One delete option for a bank account, with the target account when migrating. */
 @Composable
 fun SingleActionItem(
     modifier: Modifier = Modifier,
@@ -332,6 +343,7 @@ fun SingleActionItem(
     }
 }
 
+/** Card showing the account that will receive the transactions. Tapping it calls [openDropDown]. */
 @Composable
 fun MigrationSelections(
     modifier: Modifier = Modifier, selectedBankAccount: BankAccountsClass, openDropDown: () -> Unit
@@ -379,7 +391,11 @@ private fun MigrationSelectionsPreview() {
     MigrationSelections(Modifier, defaultBank, {})
 }
 
-//for Category confirmation
+/**
+ * Sheet asking what to do with a category's transactions before the category is deleted.
+ *
+ * @param shouldEnableTheMigration whether moving the transactions to another category is offered
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryActionConfirmation(
@@ -404,6 +420,8 @@ fun CategoryActionConfirmation(
     }
 
     ModalBottomSheet(
+        containerColor = GlassDefaults.sheetColor(),
+        shape = GlassDefaults.SheetShape,
         onDismissRequest = {
             onDismissRequest()
         },
@@ -424,6 +442,7 @@ fun CategoryActionConfirmation(
     }
 }
 
+/** Content of [CategoryActionConfirmation]: the delete options and the confirm button. */
 @Composable
 fun CategoryActionConfirmationBottomSheetContent(
     modifier: Modifier = Modifier,
@@ -467,6 +486,7 @@ fun CategoryActionConfirmationBottomSheetContent(
     }
 }
 
+/** One delete option for a category, with the target category when migrating. */
 @Composable
 fun CategorySingleActionItem(
     modifier: Modifier = Modifier,
@@ -575,6 +595,7 @@ fun CategorySingleActionItem(
     }
 }
 
+/** Card showing the category that will receive the transactions. Tapping it calls [openDropDown]. */
 @Composable
 fun CategoryMigrationSelections(
     modifier: Modifier = Modifier, selectedCategory: CategoryClass, openDropDown: () -> Unit
@@ -600,6 +621,7 @@ fun CategoryMigrationSelections(
     }
 }
 
+/** Full screen filter dialog. Not used at the moment. */
 @Composable
 fun FilterTransactionScreenDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit) {
     Dialog(

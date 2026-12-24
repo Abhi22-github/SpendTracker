@@ -68,6 +68,7 @@ private val BottomAxisValueFormatter = CartesianValueFormatter { context, x, _ -
 }
 
 
+/** Bar chart of the expense per day. */
 @Composable
 fun BarChart(
     modifier: Modifier = Modifier,
@@ -147,6 +148,7 @@ fun BarChart(
     )
 }
 
+/** Bar chart with sample data. */
 @Composable
 fun BarChartTest(
     modifier: Modifier = Modifier,
@@ -214,6 +216,7 @@ fun BarChartTest(
 }
 
 
+/** Bar chart for the statistics screen, showing expense when [selectedIndex] is 0 and income otherwise. */
 @Composable
 fun BarChartStatisticsScreen(
     modifier: Modifier = Modifier,
@@ -291,6 +294,7 @@ fun BarChartStatisticsScreen(
 }
 
 
+/** Line across the chart marking [budgetAmount]. */
 @Composable
 private fun rememberHorizontalLine(
     budgetAmount: BigDecimal,
@@ -318,6 +322,7 @@ private fun rememberHorizontalLine(
     }
 }
 
+/** Bar chart of the spending per day against the daily [budgetAmount]. */
 @Composable
 fun BarChartBudgetUsage(
     modifier: Modifier = Modifier,
@@ -418,6 +423,7 @@ fun BarChartBudgetUsage(
     )
 }
 
+/** Bar chart for an account's statistics, showing expense when [selectedIndex] is 0 and income otherwise. */
 @Composable
 fun BarChartStatisticsScreenBanks(
     modifier: Modifier = Modifier,

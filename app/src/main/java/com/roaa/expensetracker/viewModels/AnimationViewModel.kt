@@ -29,6 +29,12 @@ class AnimationViewModel @Inject constructor(
         state = MutableStateFlow(DaileBudgetState.NORMAL)
     }
 
+    /**
+     * Updates the budget animation with a new total and the matching budget state.
+     *
+     * @param s formatted new total
+     * @param percent share of the budget that is spent, where 1 is all of it
+     */
     fun method(s: String, percent: Float) {
         // transactionsViewModel.get
         viewModelScope.launch {
