@@ -145,7 +145,7 @@ fun TransactionScreen(data: AppData, model: AppModel, id: Long) {
             val at = it.atTime(transaction.dateWithTime.toDateTime().toLocalTime())
             update(transaction.copy(dateWithTime = at.toMillis(), date = it.toLong()))
         }
-        Editing.Account -> AccountSheet(data, transaction.bankAccountId, close) {
+        Editing.Account -> AccountSheet(data, transaction.bankAccountId, close, if (item.isExpense) "Paid with" else "Paid into") {
             update(transaction.copy(bankAccountId = it))
         }
         Editing.Repeat -> PickSheet("Repeat this", Repeat.entries.map { it to it.label }, null, close) { repeat ->

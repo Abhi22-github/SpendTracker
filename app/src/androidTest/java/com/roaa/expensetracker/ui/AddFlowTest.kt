@@ -102,6 +102,7 @@ class AddFlowTest : AppTest() {
         answer.complete("Personal")
         until { stored().isNotEmpty() }
         settle()
+        assertEquals(listOf("Gift for Riya"), asked)
         assertEquals("Personal", stored().single().category.categoryName)
     }
 

@@ -18,6 +18,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,6 +35,9 @@ interface CategoryModel {
 
 /** Guesses the category of a note. The note never leaves the phone. */
 class CategorySuggester @Inject constructor(private val model: CategoryModel) {
+    private val oneAtATime = Mutex()
+    private var last: Triple<String, List<String>, String>? = null
+
     suspend fun prepare() = model.prepare()
 
     /** What the person did before comes first, then the model, then a list of words. Null when none of them is sure. */
@@ -41,8 +46,14 @@ class CategorySuggester @Inject constructor(private val model: CategoryModel) {
         val past = data.transactions.filter { it.transaction.type == type && it.transaction.note.isNotBlank() }
             .map { it.transaction.note to it.category.categoryId }.filter { (_, id) -> options.any { it.categoryId == id } }
         categoryOfPastNotes(note, past)?.let { id -> return options.first { it.categoryId == id } }
-        val name = model.choose(note, options.map { it.categoryName } - NO_ANSWER) ?: categoryOfWords(note, type == INCOME)
+        val name = choose(note, options.map { it.categoryName } - NO_ANSWER) ?: categoryOfWords(note, type == INCOME)
         return options.firstOrNull { it.categoryName == name }
+    }
+
+    /** The model takes one question at a time. Asking the same again, as Save does, gives the answer that is there. */
+    private suspend fun choose(note: String, names: List<String>): String? = oneAtATime.withLock {
+        last?.takeIf { it.first == note && it.second == names }?.third
+            ?: model.choose(note, names)?.also { last = Triple(note, names, it) }
     }
 
     private companion object {

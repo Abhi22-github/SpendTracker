@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -276,7 +277,7 @@ fun AddScreen(data: AppData, model: AppModel, route: Add) {
 @Composable
 private fun Choice(name: String, value: String, onClick: () -> Unit) = Row(
     Modifier.heightIn(min = 44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp)
-        .semantics { contentDescription = name },
+        .semantics { contentDescription = name; stateDescription = value },
     Arrangement.spacedBy(4.dp), Alignment.CenterVertically
 ) {
     Txt(value, Modifier.widthIn(max = 140.dp), 13, maxLines = 1)

@@ -98,7 +98,9 @@ fun <T> TileGrid(items: List<T>, columns: Int, gap: Dp = 16.dp, item: @Composabl
 }
 
 @Composable
-fun AccountSheet(data: AppData, selected: Long?, onDismiss: () -> Unit, onPick: (Long) -> Unit) = Sheet("Choose account", onDismiss) {
+fun AccountSheet(
+    data: AppData, selected: Long?, onDismiss: () -> Unit, title: String = "Choose account", onPick: (Long) -> Unit
+) = Sheet(title, onDismiss) {
     RowGroup(data.accounts.map { account ->
         {
             val isChosen = account.bankAccountId == selected
