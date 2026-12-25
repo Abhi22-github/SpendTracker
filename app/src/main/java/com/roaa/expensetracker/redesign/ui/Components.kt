@@ -1,5 +1,21 @@
 package com.roaa.expensetracker.redesign.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -253,10 +269,11 @@ private fun Pill(text: String, modifier: Modifier, kind: ButtonKind, enabled: Bo
         kind == ButtonKind.Delete -> p.delete to Color.White
         else -> Color.Transparent to p.text
     }
+    val source = remember { MutableInteractionSource() }
     Box(
-        modifier.heightIn(min = height).clip(CircleShape).background(back)
+        modifier.sinkWhenPressed(source).heightIn(min = height).clip(CircleShape).background(back)
             .then(if (hasLine && enabled) Modifier.border(1.dp, p.fieldLine, CircleShape) else Modifier)
-            .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = side, vertical = 8.dp),
+            .clickable(source, LocalIndication.current, enabled, role = Role.Button, onClick = onClick).padding(horizontal = side, vertical = 8.dp),
         Alignment.Center
     ) { Txt(text, size = size, color = front, align = TextAlign.Center) }
 }
@@ -297,17 +314,26 @@ fun Chip(
 
 /** Two or three options in one track, such as Expense and Income. */
 @Composable
-fun <T> Segments(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, height: Dp = 40.dp, onSelect: (T) -> Unit) = Row(
+fun <T> Segments(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, height: Dp = 40.dp, onSelect: (T) -> Unit) = Box(
     modifier.clip(CircleShape).background(palette.track).padding(4.dp)
 ) {
-    options.forEach { (value, label) ->
-        val on = value == selected
-        val shadow = Shadow(3.dp, Color(0x1F141418), offset = DpOffset(0.dp, 1.dp))
+    val place by animateFloatAsState(options.indexOfFirst { it.first == selected }.coerceAtLeast(0).toFloat(), part(), label = "segment")
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+    // The white part slides below the names
+    Box(Modifier.matchParentSize()) {
         Box(
-            Modifier.weight(1f).heightIn(min = height).then(if (on) Modifier.dropShadow(CircleShape, shadow) else Modifier).clip(CircleShape)
-                .background(if (on) palette.segment else Color.Transparent).selectable(on, role = Role.Tab) { onSelect(value) },
-            Alignment.Center
-        ) { Txt(label, size = 13, color = if (on) palette.text else palette.muted, maxLines = 1) }
+            Modifier.fillMaxWidth(1f / options.size).fillMaxHeight().graphicsLayer { translationX = place * size.width * direction }
+                .dropShadow(CircleShape, Shadow(3.dp, Color(0x1F141418), offset = DpOffset(0.dp, 1.dp))).background(palette.segment, CircleShape)
+        )
+    }
+    Row {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            val color by animateColorAsState(if (on) palette.text else palette.muted, part(), label = "segment name")
+            Box(
+                Modifier.weight(1f).heightIn(min = height).clip(CircleShape).selectable(on, role = Role.Tab) { onSelect(value) }, Alignment.Center
+            ) { Txt(label, size = 13, color = color, maxLines = 1) }
+        }
     }
 }
 
@@ -435,10 +461,17 @@ fun ChoiceTile(
 
 /** Track with the filled part drawn from the left. */
 @Composable
-fun Bar(share: Float, height: Dp = 8.dp, color: Color = palette.orange, track: Color = palette.track, modifier: Modifier = Modifier) =
-    Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(track)) {
-        Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).fillMaxHeight().background(color, CircleShape))
-    }
+fun Bar(share: Float, height: Dp = 8.dp, color: Color = palette.orange, track: Color = palette.track, modifier: Modifier = Modifier) {
+    val grown = growth()
+    val filled by animateFloatAsState(share.coerceIn(0f, 1f), part(), label = "bar")
+    Box(
+        modifier.fillMaxWidth().height(height).clip(CircleShape).background(track).drawBehind {
+            val width = size.width * filled * grown()
+            val left = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width
+            drawRoundRect(color, Offset(left, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+        }
+    )
+}
 
 /** Row of a category with a thin bar below its name. */
 @Composable
@@ -537,6 +570,11 @@ fun Keypad(
 
 // Sheets and dialogs
 
+private val LocalCloseSheet = staticCompositionLocalOf<() -> Unit> { error("Not in a sheet") }
+
+/** Lets the sheet that this is in slide away and then dismisses it. */
+val closeSheet: () -> Unit @Composable get() = LocalCloseSheet.current
+
 /** Sheet for picking something. [sub] explains the title. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -546,13 +584,24 @@ fun Sheet(
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    var isClosing by remember { mutableStateOf(false) }
+    val close: () -> Unit = {
+        if (!isClosing) {
+            isClosing = true
+            scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
+        }
+    }
     ModalBottomSheet(
         onDismiss, sheetState = state, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), containerColor = palette.background,
         scrimColor = palette.scrim,
         dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(36.dp, 4.dp).background(palette.handle, CircleShape)) },
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        Column(Modifier.imePadding().padding(horizontal = SidePadding).padding(bottom = bottomGap), Arrangement.spacedBy(16.dp)) {
+        CompositionLocalProvider(LocalCloseSheet provides close) { Column(
+            // A second tap on the way out must not pick or save again
+            Modifier.then(if (isClosing) Modifier.ignoreTouch() else Modifier).imePadding().padding(horizontal = SidePadding).padding(bottom = bottomGap),
+            Arrangement.spacedBy(16.dp)
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                     SectionTitle(title)
@@ -560,7 +609,7 @@ fun Sheet(
                 }
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).background(palette.track)
-                        .clickable(role = Role.Button) { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
+                        .clickable(role = Role.Button, onClick = close),
                     Alignment.Center
                 ) { Icon(Lucide.Close, "Close", Modifier.size(20.dp), palette.text) }
             }
@@ -569,16 +618,21 @@ fun Sheet(
                 Arrangement.spacedBy(spacing), content = content
             )
             if (bottom != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = bottom)
-        }
+        } }
     }
+}
+
+private fun Modifier.ignoreTouch() = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
 }
 
 /** Sheet with a plain list where a tap picks and closes. */
 @Composable
 fun <T> PickSheet(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit, onPick: (T) -> Unit) =
     Sheet(title, onDismiss) {
+        val close = closeSheet
         RowGroup(options.map { (value, label) ->
-            { RadioRow(label, null, value == selected) { onPick(value); onDismiss() } }
+            { RadioRow(label, null, value == selected) { onPick(value); close() } }
         })
     }
 

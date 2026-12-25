@@ -1,5 +1,30 @@
 package com.roaa.expensetracker.redesign
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigation.NavDestination.Companion.hasRoute
+import com.roaa.expensetracker.redesign.ui.backIn
+import com.roaa.expensetracker.redesign.ui.backOut
+import com.roaa.expensetracker.redesign.ui.openIn
+import com.roaa.expensetracker.redesign.ui.openOut
+import com.roaa.expensetracker.redesign.ui.part
+import com.roaa.expensetracker.redesign.ui.riseIn
+import com.roaa.expensetracker.redesign.ui.sinkOut
+import com.roaa.expensetracker.redesign.ui.sinkWhenPressed
+import com.roaa.expensetracker.redesign.ui.stepBack
+import com.roaa.expensetracker.redesign.ui.stepForward
+import com.roaa.expensetracker.redesign.ui.toPage
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -119,15 +144,21 @@ fun RedesignApp(model: AppModel) {
     val graph = remember(controller) { controller.createGraph(if (startsAtMain) Main else Welcome) { screens(model, nav) } }
     val currency = data?.money ?: LocalMoney.current
     CompositionLocalProvider(LocalNav provides nav, LocalMoney provides currency) {
-        if (isLocked) LockFlow(model.lock) else states.SaveableStateProvider("screens") {
+        if (!isLocked) states.SaveableStateProvider("screens") {
             Box(Modifier.fillMaxSize().background(palette.background)) {
                 NavHost(
-                    controller, graph, Modifier.closeMessageOnTouch(model), enterTransition = { fadeIn() }, exitTransition = { fadeOut() }
+                    controller, graph, Modifier.closeMessageOnTouch(model),
+                    enterTransition = { openIn() },
+                    exitTransition = { if (targetState.destination.hasRoute<Add>()) stepBack() else openOut() },
+                    popEnterTransition = { if (initialState.destination.hasRoute<Add>()) stepForward() else backIn() },
+                    popExitTransition = { backOut() },
                 )
                 MessageBar(model, Modifier.align(Alignment.BottomCenter))
             }
             OpenFromOutside(model, nav, isReady = startsAtMain && data != null)
         }
+        // Covers the app at once, and fades away when it is unlocked
+        AnimatedVisibility(isLocked, enter = EnterTransition.None, exit = fadeOut(part())) { LockFlow(model.lock) }
     }
 }
 
@@ -170,7 +201,7 @@ private fun NavGraphBuilder.screens(model: AppModel, nav: Nav) {
         CreatePinScreen(model.lock, entry.toRoute<CreatePin>().isChange, nav::back) { model.show("PIN saved"); nav.back() }
     }
     composable<Main> { Tabs(model) }
-    composable<Add> { entry -> WithData(model) { AddScreen(it, model, entry.toRoute()) } }
+    composable<Add>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) { entry -> WithData(model) { AddScreen(it, model, entry.toRoute()) } }
     composable<Review> { entry -> WithData(model) { ReviewScreen(it, model, entry.toRoute<Review>().change) } }
     composable<Transaction> { entry -> WithData(model) { TransactionScreen(it, model, entry.toRoute<Transaction>().id) } }
     composable<Search> { WithData(model) { SearchScreen(it, model) } }
@@ -216,11 +247,13 @@ private fun Tabs(model: AppModel) {
                 TabHeader(Period.containing(today, 1).label(today)) { RoundButton(Lucide.Settings, "Settings") { nav.open(SettingsHome) } }
             }
             HomeLoading()
-        } else states.SaveableStateProvider(tab) {
-            when (tab) {
-                Tab.Home -> HomeTab(loaded, model)
-                Tab.Budget -> BudgetTab(loaded)
-                Tab.Insights -> InsightsTab(loaded, model)
+        } else AnimatedContent(tab, transitionSpec = { toPage(targetState > initialState) }, label = "tab") { shown ->
+            states.SaveableStateProvider(shown) {
+                when (shown) {
+                    Tab.Home -> HomeTab(loaded, model)
+                    Tab.Budget -> BudgetTab(loaded)
+                    Tab.Insights -> InsightsTab(loaded, model)
+                }
             }
         }
         Fade(Modifier.align(Alignment.BottomCenter))
@@ -232,18 +265,26 @@ private fun Tabs(model: AppModel) {
 private fun BottomBar(selected: Tab, modifier: Modifier, onSelect: (Tab) -> Unit, onAdd: () -> Unit) = Row(
     modifier.padding(start = SidePadding, end = SidePadding, bottom = barGap), Arrangement.spacedBy(12.dp), Alignment.CenterVertically
 ) {
+    val place by animateFloatAsState(selected.ordinal.toFloat(), part(), label = "tab mark")
+    val mark = palette.soft
     // Narrower than in the design only where the screen has no space for it
     Row(
         Modifier.weight(1f, fill = false).widthIn(max = 264.dp)
             .dropShadow(CircleShape, Shadow(28.dp, palette.barShadow, offset = DpOffset(0.dp, 10.dp)))
-            .height(BarHeight).clip(CircleShape).background(palette.bar).border(1.dp, palette.barLine, CircleShape).padding(6.dp),
-        Arrangement.spacedBy(4.dp)
+            .height(BarHeight).clip(CircleShape).background(palette.bar).border(1.dp, palette.barLine, CircleShape).padding(6.dp).drawBehind {
+                val gap = TabGap.toPx()
+                val width = (size.width - gap * (Tab.entries.size - 1)) / Tab.entries.size
+                val start = place * (width + gap)
+                val left = if (layoutDirection == LayoutDirection.Ltr) start else size.width - start - width
+                drawRoundRect(mark, Offset(left, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+            },
+        Arrangement.spacedBy(TabGap)
     ) {
         Tab.entries.forEach { tab ->
             val on = tab == selected
-            val color = if (on) palette.onSoft else palette.muted
+            val color by animateColorAsState(if (on) palette.onSoft else palette.muted, part(), label = "tab color")
             Column(
-                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if (on) palette.soft else Color.Transparent)
+                Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
                     .selectable(on, role = Role.Tab) { onSelect(tab) },
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
             ) {
@@ -252,12 +293,15 @@ private fun BottomBar(selected: Tab, modifier: Modifier, onSelect: (Tab) -> Unit
             }
         }
     }
+    val source = remember { MutableInteractionSource() }
     Box(
-        Modifier.plusShadow(CardShape).size(BarHeight).clip(CardShape).background(palette.orange).clickable(role = Role.Button, onClick = onAdd),
+        Modifier.sinkWhenPressed(source).plusShadow(CardShape).size(BarHeight).clip(CardShape).background(palette.orange)
+            .clickable(source, LocalIndication.current, role = Role.Button, onClick = onAdd),
         Alignment.Center
     ) { Icon(Lucide.Plus, "Add transaction", Modifier.size(24.dp), palette.onOrange) }
 }
 
+private val TabGap = 4.dp
 private const val MESSAGE_MILLIS = 5_000L
 
 /** One bar for everything that was saved, deleted or moved. */
@@ -271,7 +315,7 @@ private fun MessageBar(model: AppModel, modifier: Modifier) {
         delay(accessibility?.calculateRecommendedTimeoutMillis(MESSAGE_MILLIS, containsText = true, containsControls = shown.undo != null) ?: MESSAGE_MILLIS)
         model.message.compareAndSet(shown, null)
     }
-    AnimatedVisibility(message != null, modifier, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(message != null, modifier, enter = slideInVertically(part()) { it / 4 } + fadeIn(part()), exit = slideOutVertically(part()) { it / 4 } + fadeOut(part())) {
         // Keeps its text while it fades out
         val shown = remember { model.message.value }.let { message ?: it } ?: return@AnimatedVisibility
         Row(

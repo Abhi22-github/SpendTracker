@@ -1,5 +1,7 @@
 package com.roaa.expensetracker.redesign.screens
 
+import androidx.compose.animation.AnimatedContent
+import com.roaa.expensetracker.redesign.ui.swap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -309,21 +311,25 @@ private const val NOTE_QUESTION = "What was it for?"
 
 /** The category and why it is this one. [other] is shown when there is none. */
 @Composable
-private fun CategoryRow(category: CategoryClass?, other: String, reason: String, isSuggested: Boolean, onClick: () -> Unit) = Row(
+private fun CategoryRow(category: CategoryClass?, other: String, reason: String, isSuggested: Boolean, onClick: () -> Unit) = AnimatedContent(
+    CategoryState(category, other, reason, isSuggested), Modifier.fillMaxWidth(), transitionSpec = { swap() }, label = "category"
+) { state -> Row(
     Modifier.fillMaxWidth().clickable(onClickLabel = "Change category", role = Role.Button, onClick = onClick).heightIn(min = 64.dp)
         .padding(horizontal = 16.dp, vertical = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically
 ) {
-    if (category != null) IconTile(category.categoryIconNumber) else LineTile(Lucide.Shapes)
+    if (state.category != null) IconTile(state.category.categoryIconNumber) else LineTile(Lucide.Shapes)
     Column(Modifier.weight(1f)) {
-        Txt(category?.categoryName ?: other, maxLines = 1)
+        Txt(state.category?.categoryName ?: state.other, maxLines = 1)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (isSuggested) Icon(Lucide.Sparkles, null, Modifier.size(20.dp), palette.orange)
-            Txt(reason, size = 12, weight = 500, color = palette.muted, maxLines = 2)
+            if (state.isSuggested) Icon(Lucide.Sparkles, null, Modifier.size(20.dp), palette.orange)
+            Txt(state.reason, size = 12, weight = 500, color = palette.muted, maxLines = 2)
         }
     }
     Icon(Lucide.ChevronDown, null, Modifier.size(20.dp), palette.muted)
-}
+} }
+
+private data class CategoryState(val category: CategoryClass?, val other: String, val reason: String, val isSuggested: Boolean)
 
 /** The category used most around this time of day, or null when nothing was entered yet. */
 private fun usualCategory(data: AppData, type: String): CategoryClass? {

@@ -73,13 +73,14 @@ fun CategorySheet(
     "Choose category", onDismiss,
     bottom = onNew?.let { { BigButton("New category", Modifier.fillMaxWidth(), ButtonKind.Second) { onDismiss(); it() } } }
 ) {
+    val close = closeSheet
     var search by remember { mutableStateOf("") }
     val all = data.categories.filter { it.categoryType == type }
     if (all.size > MANY) Field("Search", search, "Find a category", showLabel = false) { search = it }
     val list = all.filter { it.categoryName.contains(search.trim(), ignoreCase = true) }
     if (list.isEmpty()) Txt("No category called “${search.trim()}”", weight = 500, color = palette.muted)
     TileGrid(list, if (LocalDensity.current.fontScale > LARGE_FONT) 3 else 4) {
-        ChoiceTile(it.categoryIconNumber, it.categoryId == selected, it.categoryName, isCard = true) { onPick(it); onDismiss() }
+        ChoiceTile(it.categoryIconNumber, it.categoryId == selected, it.categoryName, isCard = true) { onPick(it); close() }
     }
 }
 
@@ -101,13 +102,14 @@ fun <T> TileGrid(items: List<T>, columns: Int, gap: Dp = 16.dp, item: @Composabl
 fun AccountSheet(
     data: AppData, selected: Long?, onDismiss: () -> Unit, title: String = "Choose account", onPick: (Long) -> Unit
 ) = Sheet(title, onDismiss) {
+    val close = closeSheet
     RowGroup(data.accounts.map { account ->
         {
             val isChosen = account.bankAccountId == selected
             val balance = if (account.hasBalance) money.format(account.currentAmount) else "No balance set"
             BaseRow(
                 account.bankName, balance,
-                Modifier.selectable(isChosen, role = Role.RadioButton) { onPick(account.bankAccountId); onDismiss() }.heightIn(min = 64.dp),
+                Modifier.selectable(isChosen, role = Role.RadioButton) { onPick(account.bankAccountId); close() }.heightIn(min = 64.dp),
                 { LineTile(if (account.accountType == CASH) Lucide.Wallet else Lucide.Bank) }
             ) { if (isChosen) Icon(Lucide.Check, null, Modifier.size(20.dp), palette.orange) }
         }
@@ -143,7 +145,8 @@ fun weeksOf(days: List<LocalDate>): List<List<LocalDate?>> {
 @Composable
 fun DateSheet(selected: LocalDate, today: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) = Sheet("Choose date", onDismiss) {
     var month by remember { mutableStateOf(YearMonth.from(selected)) }
-    val pick = { day: LocalDate -> onPick(day); onDismiss() }
+    val close = closeSheet
+    val pick = { day: LocalDate -> onPick(day); close() }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(today to "Today", today.minusDays(1) to "Yesterday").forEach { (day, name) ->
             Box(
@@ -200,8 +203,9 @@ fun AmountSheet(
     var isFirst by remember { mutableStateOf(true) }
     val amount = parseTyped(text)
     Sheet(title, onDismiss, bottom = {
+        val close = closeSheet
         val label = if (amount == null && emptyButton != null) emptyButton else button
-        BigButton(label, Modifier.fillMaxWidth(), enabled = amount != null || emptyButton != null) { onDone(amount); onDismiss() }
+        BigButton(label, Modifier.fillMaxWidth(), enabled = amount != null || emptyButton != null) { onDone(amount); close() }
     }) {
         Amount(money.typed(text), Modifier.align(Alignment.CenterHorizontally), 34)
         Keypad(hasDot = true) {
@@ -216,11 +220,14 @@ fun AmountSheet(
 fun TextSheet(title: String, label: String, initial: String, placeholder: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
-    val done = { onDone(text.trim()); onDismiss() }
-    Sheet(title, onDismiss, bottom = { BigButton("Done", Modifier.fillMaxWidth(), onClick = done) }) {
+    Sheet(title, onDismiss, bottom = {
+        val close = closeSheet
+        BigButton("Done", Modifier.fillMaxWidth()) { onDone(text.trim()); close() }
+    }) {
+        val close = closeSheet
         Field(
             label, text, placeholder, Modifier.focusRequester(focus),
-            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), actions = KeyboardActions { done() }
+            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), actions = KeyboardActions { onDone(text.trim()); close() }
         ) { text = it.take(MAX_TEXT) }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }

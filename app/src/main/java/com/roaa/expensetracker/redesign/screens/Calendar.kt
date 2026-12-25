@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.screens
 
+import com.roaa.expensetracker.redesign.ui.closeSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -174,11 +175,13 @@ private val SWIPE_DISTANCE = 64.dp
 fun MonthPicker(data: AppData, selected: YearMonth?, onDismiss: () -> Unit, onDates: () -> Unit, onPick: (YearMonth?) -> Unit) {
     var year by remember { mutableIntStateOf((selected ?: data.period.month).year) }
     Sheet("Choose a month", onDismiss, bottom = {
+        val close = closeSheet
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BigButton("Go to today", Modifier.weight(1f), ButtonKind.Quiet) { onPick(null); onDismiss() }
+            BigButton("Go to today", Modifier.weight(1f), ButtonKind.Quiet) { onPick(null); close() }
             BigButton("Pick dates", Modifier.weight(1f), ButtonKind.Quiet) { onDismiss(); onDates() }
         }
     }) {
+        val close = closeSheet
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             RoundButton(Lucide.ChevronLeft, "Previous year") { year-- }
             Txt(year.toString(), Modifier.weight(1f).semantics { heading() }, weight = 700, align = TextAlign.Center)
@@ -189,7 +192,7 @@ fun MonthPicker(data: AppData, selected: YearMonth?, onDismiss: () -> Unit, onDa
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (1..12).chunked(3).forEach { row ->
-                ChoiceRow(row.map { YearMonth.of(year, it) }.map { it to it.shortName }, selected) { onPick(it); onDismiss() }
+                ChoiceRow(row.map { YearMonth.of(year, it) }.map { it to it.shortName }, selected) { onPick(it); close() }
             }
         }
     }

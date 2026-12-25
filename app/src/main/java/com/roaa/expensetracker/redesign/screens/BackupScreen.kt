@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.screens
 
+import com.roaa.expensetracker.redesign.ui.closeSheet
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -112,7 +113,8 @@ private fun NewPasswordSheet(onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var first by remember { mutableStateOf("") }
     var second by remember { mutableStateOf("") }
     Sheet("Backup password", onDismiss, "The backup only opens with this password. Nobody can recover it, so write it down.", bottom = {
-        BigButton("Use this password", Modifier.fillMaxWidth(), enabled = first.length >= MIN_PASSWORD && first == second) { onDone(first); onDismiss() }
+        val close = closeSheet
+        BigButton("Use this password", Modifier.fillMaxWidth(), enabled = first.length >= MIN_PASSWORD && first == second) { onDone(first); close() }
     }) {
         PasswordField("Password", first, "At least $MIN_PASSWORD characters") { first = it }
         PasswordField("Type it again", second, "Same password", if (second.length >= first.length && second != first) "They do not match" else null) { second = it }

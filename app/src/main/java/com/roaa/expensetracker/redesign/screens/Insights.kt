@@ -1,5 +1,7 @@
 package com.roaa.expensetracker.redesign.screens
 
+import androidx.compose.animation.AnimatedContent
+import com.roaa.expensetracker.redesign.ui.toPage
 import com.roaa.expensetracker.redesign.ui.ChartBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,19 +85,21 @@ fun InsightsTab(data: AppData, model: AppModel) {
             Chip(name, Modifier.semantics { contentDescription = "Choose month"; stateDescription = name }, end = Lucide.ChevronDown) { showPicker = true }
         }
         Segments(InsightsSide.entries.map { it to it.name }, side, Modifier.fillMaxWidth(), onSelect = model::openInsights)
-        val rest = Modifier.weight(1f)
         val count = data.inPeriod(period).count { it.isCounted }
-        when {
-            side == InsightsSide.Calendar -> MonthCalendar(data, period, rest, showMonth)
-            count < ENOUGH -> {
-                val nav = LocalNav.current
-                EmptyState(
-                    Lucide.Chart, "Not enough to compare", "Add $ENOUGH expenses and this page shows where your money goes. You have $count so far.",
-                    "Add an expense", rest.padding(bottom = tabBottomPadding)
-                ) { nav.open(Add()) }
+        AnimatedContent(side, Modifier.weight(1f), transitionSpec = { toPage(targetState > initialState) }, label = "side") { shownSide ->
+            val rest = Modifier.fillMaxSize()
+            when {
+                shownSide == InsightsSide.Calendar -> MonthCalendar(data, period, rest, showMonth)
+                count < ENOUGH -> {
+                    val nav = LocalNav.current
+                    EmptyState(
+                        Lucide.Chart, "Not enough to compare", "Add $ENOUGH expenses and this page shows where your money goes. You have $count so far.",
+                        "Add an expense", rest.padding(bottom = tabBottomPadding)
+                    ) { nav.open(Add()) }
+                }
+                shownSide == InsightsSide.Stats -> StatsPage(data, period, rest, showMonth) { model.openInsights(InsightsSide.Calendar) }
+                else -> TopCategories(data, period, rest)
             }
-            side == InsightsSide.Stats -> StatsPage(data, period, rest, showMonth) { model.openInsights(InsightsSide.Calendar) }
-            else -> TopCategories(data, period, rest)
         }
     }
     if (showPicker) MonthPicker(data, period.month.takeIf { period.isMonth }, { showPicker = false }, { isPickingDates = true }) { month ->

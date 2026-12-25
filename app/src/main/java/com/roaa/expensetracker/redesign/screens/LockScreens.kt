@@ -1,5 +1,10 @@
 package com.roaa.expensetracker.redesign.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import com.roaa.expensetracker.redesign.ui.part
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.KeyguardManager
@@ -175,10 +180,12 @@ private fun askFingerprint(context: Context, onUnlock: () -> Unit, onUsePin: () 
 /** Title, four dots, a line for problems and the number pad. */
 @Composable
 private fun PinPad(
-    title: String, sub: String?, pin: String, message: String, isEnabled: Boolean = true, onBack: (() -> Unit)? = null, showIcon: Boolean = false,
+    title: String, sub: String?, pin: String, message: String, isEnabled: Boolean = true, wrongTimes: Int = 0, onBack: (() -> Unit)? = null, showIcon: Boolean = false,
     below: (@Composable () -> Unit)? = null, onKey: (Char) -> Unit
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(palette.background)) {
     val keyHeight = if (maxHeight < 740.dp) 48.dp else 56.dp
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(wrongTimes) { if (wrongTimes > 0) SHAKE.forEach { shake.animateTo(it, tween(SHAKE_MILLIS)) } }
     Column(
         Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = SidePadding).padding(top = 16.dp, bottom = bottomGap),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -189,14 +196,15 @@ private fun PinPad(
             Txt(title, Modifier.padding(top = 16.dp).semantics { heading() }, 24, align = TextAlign.Center)
             if (sub != null) Txt(sub, Modifier.padding(top = 8.dp), weight = 500, color = palette.muted, align = TextAlign.Center)
             Row(
-                Modifier.padding(top = 24.dp, bottom = 16.dp).semantics { contentDescription = "${pin.length} of ${AppLock.PIN_LENGTH} digits" },
+                Modifier.padding(top = 24.dp, bottom = 16.dp).graphicsLayer { translationX = shake.value.dp.toPx() }.semantics { contentDescription = "${pin.length} of ${AppLock.PIN_LENGTH} digits" },
                 Arrangement.spacedBy(16.dp)
             ) {
                 repeat(AppLock.PIN_LENGTH) {
                     val isFilled = it < pin.length
+                    val inside by animateColorAsState(if (isFilled) palette.orange else palette.background, part(), label = "dot")
+                    val line by animateColorAsState(if (isFilled) palette.orange else palette.muted, part(), label = "dot line")
                     Box(
-                        Modifier.size(18.dp).background(if (isFilled) palette.orange else palette.background, CircleShape)
-                            .border(2.dp, if (isFilled) palette.orange else palette.muted, CircleShape)
+                        Modifier.size(18.dp).background(inside, CircleShape).border(2.dp, line, CircleShape)
                     )
                 }
             }
@@ -209,6 +217,10 @@ private fun PinPad(
     }
 }
 
+/** How far the dots move aside for a wrong PIN. */
+private val SHAKE = listOf(-10f, 10f, -6f, 6f, 0f)
+private const val SHAKE_MILLIS = 50
+
 /** Asks for the saved PIN and counts wrong tries. */
 @Composable
 private fun EnterPin(
@@ -217,6 +229,7 @@ private fun EnterPin(
     val view = LocalView.current
     var pin by remember { mutableStateOf("") }
     var isWrong by remember { mutableStateOf(false) }
+    var wrongTimes by remember { mutableIntStateOf(0) }
     var wait by remember { mutableIntStateOf(lock.secondsToWait()) }
     LaunchedEffect(wait > 0) {
         while (wait > 0) {
@@ -231,7 +244,7 @@ private fun EnterPin(
         isWrong -> "Wrong PIN. $tries ${if (tries == 1) "try" else "tries"} left"
         else -> ""
     }
-    PinPad(title, null, pin, message, wait == 0, onBack, onBack == null, below = if (onForgot == null) null else ({
+    PinPad(title, null, pin, message, wait == 0, wrongTimes, onBack, onBack == null, below = if (onForgot == null) null else ({
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             if (onFingerprint != null) BigButton("Use fingerprint", Modifier.weight(1f), ButtonKind.Quiet, onClick = onFingerprint)
             BigButton("Forgot PIN?", Modifier.weight(1f), ButtonKind.Quiet, onClick = onForgot)
@@ -242,6 +255,7 @@ private fun EnterPin(
             if (lock.check(pin)) { view.vibrateDone(); onRight() } else {
                 view.vibrateWrong()
                 isWrong = true
+                wrongTimes++
                 wait = lock.secondsToWait()
                 pin = ""
             }
@@ -256,10 +270,11 @@ private fun ChoosePin(onBack: () -> Unit, onDone: (String) -> Unit) {
     var pin by remember { mutableStateOf("") }
     var first by remember { mutableStateOf("") }
     var isDifferent by remember { mutableStateOf(false) }
+    var wrongTimes by remember { mutableIntStateOf(0) }
     PinPad(
         if (first.isEmpty()) "Create a PIN" else "Type it again",
         if (first.isEmpty()) "You can use it when your fingerprint does not work." else "To make sure it is the one you meant.",
-        pin, if (isDifferent) "They did not match. Start again" else "", onBack = onBack
+        pin, if (isDifferent) "They did not match. Start again" else "", wrongTimes = wrongTimes, onBack = onBack
     ) { key ->
         pin = if (key == KEY_DELETE) pin.dropLast(1) else pin + key
         if (pin.length == AppLock.PIN_LENGTH) {
@@ -270,6 +285,7 @@ private fun ChoosePin(onBack: () -> Unit, onDone: (String) -> Unit) {
                     view.vibrateWrong()
                     first = ""
                     isDifferent = true
+                    wrongTimes++
                 }
             }
             pin = ""

@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.screens
 
+import com.roaa.expensetracker.redesign.ui.closeSheet
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -177,7 +178,8 @@ fun CurrencySheet(current: CurrencyClass, onDismiss: () -> Unit, onPick: (Curren
     var search by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf(current) }
     Sheet("Choose currency", onDismiss, scrolls = false, bottom = {
-        BigButton("Use ${chosen.currencyDisplayName.lowercase().replaceFirstChar { it.uppercase() }}", Modifier.fillMaxWidth()) { onPick(chosen); onDismiss() }
+        val close = closeSheet
+        BigButton("Use ${chosen.currencyDisplayName.lowercase().replaceFirstChar { it.uppercase() }}", Modifier.fillMaxWidth()) { onPick(chosen); close() }
     }) {
         Field("Search", search, "Country or code", showLabel = false) { search = it }
         val text = search.trim()

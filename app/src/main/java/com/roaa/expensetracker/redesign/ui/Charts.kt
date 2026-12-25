@@ -93,6 +93,7 @@ fun BarChart(
     isAboveBeside: Boolean = false, onTap: ((Int) -> Unit)? = null,
 ) {
     val ink = ink()
+    val grown = growth()
     // Set while drawing, because it depends on the width of the numbers
     val start = remember { floatArrayOf(0f) }
     val tap by rememberUpdatedState(onTap)
@@ -122,19 +123,19 @@ fun BarChart(
         fun x(i: Int) = left + slot * (i + 0.5f)
         bars.forEachIndexed { i, bar ->
             if (bar.value > 0 || !hasScale) {
-                val tall = (bottom - y(bar.value)).coerceAtLeast(3.dp.toPx())
+                val tall = ((bottom - y(bar.value)) * grown()).coerceAtLeast(3.dp.toPx())
                 drawRoundRect(bar.color, Offset(x(i) - width / 2, bottom - tall), Size(width, tall), corner)
             }
         }
         if (limit != null) drawLimit(ink, left, y(limit))
         val taken = mutableListOf<Rect>()
-        fun place(text: String, isStrong: Boolean, at: (Size) -> Offset) {
+        fun place(text: String, isStrong: Boolean, alpha: Float = 1f, at: (Size) -> Offset) {
             val label = if (isStrong) ink.bold(text) else ink.small(text)
             val area = Size(label.size.width.toFloat(), label.size.height.toFloat())
             val spot = Rect(at(area), area)
             if (taken.any { it.overlaps(spot) }) return
             taken += spot
-            drawText(label, topLeft = spot.topLeft)
+            drawText(label, topLeft = spot.topLeft, alpha = alpha)
         }
         // The last day and the highest bar are never the ones that are left out
         bars.indices.sortedByDescending { it == bars.lastIndex }.forEach { i ->
@@ -144,7 +145,7 @@ fun BarChart(
         }
         bars.indices.sortedByDescending { bars[it].value }.forEach { i ->
             bars[i].above?.let { text ->
-                place(text, hasScale || bars[i].isStrong) {
+                place(text, hasScale || bars[i].isStrong, grown()) {
                     if (isAboveBeside) {
                         val right = x(i) + width / 2 + 5.dp.toPx()
                         Offset(if (right + it.width <= size.width) right else x(i) - width / 2 - 5.dp.toPx() - it.width, y(bars[i].value))
@@ -181,6 +182,7 @@ fun DayChart(
 @Composable
 fun TotalChart(period: Period, today: LocalDate, byDay: Map<LocalDate, BigDecimal>, budget: BigDecimal) {
     val ink = ink()
+    val grown = growth()
     val money = money
     val totals = remember(period, today, byDay) {
         generateSequence(period.start) { it.plusDays(1) }.takeWhile { it <= minOf(today, period.end) }
@@ -202,7 +204,7 @@ fun TotalChart(period: Period, today: LocalDate, byDay: Map<LocalDate, BigDecima
         if (totals.isNotEmpty()) {
             val line = Path().apply { totals.forEachIndexed { i, total -> if (i == 0) moveTo(x(i), y(total)) else lineTo(x(i), y(total)) } }
             val area = Path().apply { addPath(line); lineTo(x(totals.lastIndex), bottom); lineTo(x(0), bottom); close() }
-            fun draw(color: Color, from: Float, to: Float) = clipRect(top = from, bottom = to) {
+            fun draw(color: Color, from: Float, to: Float) = clipRect(right = left + (size.width - left) * grown(), top = from, bottom = to) {
                 drawPath(area, color.copy(alpha = 0.12f))
                 drawPath(line, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
@@ -223,7 +225,8 @@ fun TotalChart(period: Period, today: LocalDate, byDay: Map<LocalDate, BigDecima
         val nameSpot = Rect(Offset(size.width - nameSize.width, nameY), nameSize)
         val isBlocked = labelSpot?.overlaps(nameSpot) == true || (end != null && end.x > nameSpot.left && end.y < nameSpot.bottom)
         drawText(name, topLeft = Offset(if (isBlocked) left + 4.dp.toPx() else nameSpot.left, nameY))
-        if (end != null && labelSpot != null) {
+        // Once the line has arrived
+        if (end != null && labelSpot != null && left + (size.width - left) * grown() >= end.x) {
             drawCircle(card, 6.dp.toPx(), end)
             drawCircle(if (isOver) red else orange, 4.dp.toPx(), end)
             drawText(label, topLeft = labelSpot.topLeft)
@@ -243,13 +246,14 @@ fun TotalChart(period: Period, today: LocalDate, byDay: Map<LocalDate, BigDecima
 /** Ring of [shares], with small gaps in between and [content] in the middle. */
 @Composable
 fun Ring(shares: List<Pair<Float, Color>>, description: String, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.size(144.dp), Alignment.Center) {
+    val grown = growth()
     Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
         val width = 21.6.dp.toPx()
         val total = shares.sumOf { it.first.toDouble() }.toFloat()
         val gap = if (shares.size > 1) 2f else 0f
         var from = -90f
         shares.forEach { (share, color) ->
-            val part = 360f * share / total
+            val part = 360f * grown() * share / total
             drawArc(
                 color, from, (part - gap).coerceAtLeast(0.5f), false, Offset(width / 2 + 7.dp.toPx(), width / 2 + 7.dp.toPx()),
                 Size(size.width - width - 14.dp.toPx(), size.height - width - 14.dp.toPx()), style = Stroke(width)

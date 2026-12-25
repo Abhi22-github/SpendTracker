@@ -1,5 +1,7 @@
 package com.roaa.expensetracker.redesign.screens
 
+import androidx.compose.animation.animateContentSize
+import com.roaa.expensetracker.redesign.ui.part
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -110,8 +112,11 @@ fun HomeTab(data: AppData, model: AppModel) {
         if (data.pending.isNotEmpty()) item { PendingBanner(data) }
         if (data.transactions.isEmpty()) item { FirstDay(data.settings.readMessages) } else if (!status.isOver) item { WeekCard(data) }
         items(days, key = { (day, _) -> day.toEpochDay() }) { (day, list) ->
-            TransactionGroup(day.relative(data.today), money.format(list.spent()), list) {
-                if (it.transaction.id == crossedAt) "Took you over" else it.category.categoryName
+            // A new expense makes room for itself, and a deleted one closes its gap
+            Box(Modifier.animateItem().animateContentSize(part())) {
+                TransactionGroup(day.relative(data.today), money.format(list.spent()), list) {
+                    if (it.transaction.id == crossedAt) "Took you over" else it.category.categoryName
+                }
             }
         }
     }
