@@ -2,6 +2,7 @@ package com.roaa.expensetracker.redesign.system
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.util.Log
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.TextPart
@@ -17,7 +18,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -70,13 +70,15 @@ class GeminiNano @Inject constructor(@ApplicationContext private val context: Co
 
     override suspend fun prepare() {
         orNull {
-            when (nano.checkStatus()) {
+            val status = nano.checkStatus()
+            Log.i(TAG, "Status $status")
+            when (status) {
                 FeatureStatus.AVAILABLE -> nano.warmup()
                 // The model is large, so mobile data is left alone
                 FeatureStatus.DOWNLOADABLE -> if (!isDownloading && !context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) {
                     isDownloading = true
                     try {
-                        nano.download().collect()
+                        nano.download().collect { Log.i(TAG, "Download: $it") }
                     } finally {
                         isDownloading = false
                     }
@@ -99,11 +101,13 @@ class GeminiNano @Inject constructor(@ApplicationContext private val context: Co
         block()
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Log.w(TAG, "No answer", e)
         null
     }
 
     private companion object {
+        const val TAG = "GeminiNano"
         const val MAX_WAIT_MILLIS = 3_000L
         const val MAX_TOKENS = 16
     }
