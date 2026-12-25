@@ -19,8 +19,9 @@ import com.roaa.expensetracker.model.BankAccountsClass
 import com.roaa.expensetracker.model.TransactionClass
 import com.roaa.expensetracker.redesign.data.AppActions
 import com.roaa.expensetracker.redesign.data.BILL_REMINDERS
-import com.roaa.expensetracker.redesign.data.FILL_USUAL_CATEGORY
-import com.roaa.expensetracker.redesign.data.INSIGHTS_CALENDAR
+import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
+import com.roaa.expensetracker.redesign.data.INSIGHTS_SIDE
+import com.roaa.expensetracker.redesign.data.LAST_INCOME_ACCOUNT
 import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import com.roaa.expensetracker.redesign.data.MonthlyBudget
 import com.roaa.expensetracker.redesign.data.OLD_BUDGET_CONVERTED
@@ -61,7 +62,9 @@ abstract class AppTest {
         runBlocking {
             prefs.saveBooleanValue(true, IS_ONBOARDING_COMPLETED)
             prefs.saveBooleanValue(true, OLD_BUDGET_CONVERTED)
-            listOf(READ_BANK_MESSAGES, BILL_REMINDERS, FILL_USUAL_CATEGORY, INSIGHTS_CALENDAR).forEach { prefs.saveBooleanValue(false, it) }
+            listOf(READ_BANK_MESSAGES, BILL_REMINDERS).forEach { prefs.saveBooleanValue(false, it) }
+            prefs.saveBooleanValue(true, SUGGEST_CATEGORY)
+            listOf(INSIGHTS_SIDE, LAST_INCOME_ACCOUNT).forEach { prefs.saveLongValue(0, it) }
             prefs.saveLongValue(1, MONTH_START_DAY)
             prefs.saveLongValue(0, LAST_USED_BANK_ID)
             prefs.saveThemeValue(ThemeMode.SYSTEM.toString(), THEME_MODE)

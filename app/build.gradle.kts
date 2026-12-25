@@ -126,6 +126,8 @@ dependencies {
     implementation(libs.androidx.datastore)
 
     implementation(libs.coil.compose)
+    // Gemini Nano on the phone, suggests a category
+    implementation(libs.genai.prompt)
 
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 //firebase

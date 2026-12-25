@@ -32,13 +32,14 @@ class AppDataSource @Inject constructor(db: AppDatabase, private val prefs: Pref
     private val settings: Flow<Settings> = combine(
         listOf(
             prefs.getCurrency(), prefs.getLongValue(MONTH_START_DAY), prefs.getBooleanValue(READ_BANK_MESSAGES),
-            prefs.getBooleanValue(BILL_REMINDERS), prefs.getBooleanValue(FILL_USUAL_CATEGORY),
+            prefs.getBooleanValue(BILL_REMINDERS), prefs.getBooleanValue(SUGGEST_CATEGORY, default = true),
             prefs.getLongValue(LAST_USED_BANK_ID), prefs.getBooleanValue(GOALS_EXPLAINED), prefs.getLongValue(LAST_BACKUP),
+            prefs.getLongValue(LAST_INCOME_ACCOUNT),
         )
     ) {
         Settings(
             it[0] as CurrencyClass, (it[1] as Long).toInt().coerceAtLeast(1), it[2] as Boolean, it[3] as Boolean,
-            it[4] as Boolean, it[5] as Long, it[6] as Boolean, it[7] as Long
+            it[4] as Boolean, it[5] as Long, it[8] as Long, it[6] as Boolean, it[7] as Long
         )
     }.distinctUntilChanged()
 

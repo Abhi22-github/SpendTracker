@@ -1,5 +1,8 @@
 package com.roaa.expensetracker.ui
 
+import org.junit.Assume.assumeTrue
+import com.roaa.expensetracker.redesign.logic.Period
+import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import com.roaa.expensetracker.redesign.ui.dayMonthLong
@@ -73,6 +76,24 @@ class BudgetFlowTest : AppTest() {
         see("₹400")
         click("See why")
         see("You are over budget")
+    }
+
+    @Test
+    fun finishingEarlyStartsANewBudgetTomorrow() {
+        val tomorrow = today.plusDays(1)
+        assumeTrue(tomorrow.dayOfMonth in 2..28)
+        seedBudget("1000")
+        launch()
+        click("Budget")
+        clickIcon("Edit budget")
+        click("Finish early")
+        click("Finish today")
+        see("This budget ends today")
+        until { runBlocking { prefs.getLongValue(MONTH_START_DAY).first() } == tomorrow.dayOfMonth.toLong() }
+        val budget = runBlocking { db.redesignDao().budgets().first().single() }
+        val period = Period.containing(today, tomorrow.dayOfMonth)
+        assertEquals(today, period.end)
+        assertEquals(period.key, budget.effectiveMonth)
     }
 
     @Test

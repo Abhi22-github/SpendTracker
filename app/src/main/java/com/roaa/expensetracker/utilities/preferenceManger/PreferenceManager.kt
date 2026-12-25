@@ -69,11 +69,11 @@ class PreferenceManager @Inject constructor(@ApplicationContext val context: Con
         }
     }
 
-    /** Observes a true/false value. The default is false. */
-    fun getBooleanValue(key: Preferences.Key<Boolean>): Flow<Boolean> {
+    /** Observes a true/false value. */
+    fun getBooleanValue(key: Preferences.Key<Boolean>, default: Boolean = false): Flow<Boolean> {
         return context.dataStore.data
             .map { preferences ->
-                preferences[key] ?: false
+                preferences[key] ?: default
             }
     }
 

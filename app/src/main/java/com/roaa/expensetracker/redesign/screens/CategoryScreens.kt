@@ -120,7 +120,7 @@ private fun SortableCategories(data: AppData, saved: List<CategoryClass>, onOrde
                     val limit = data.limitOf(id)?.let { "${money.format(it)} limit" } ?: if (category.categoryType == EXPENSE) "No limit" else null
                     if (i > 0) Line(Modifier.padding(horizontal = 16.dp))
                     BaseRow(
-                        category.categoryName, null, Modifier.clickable { nav.open(CategoryDetail(id, data.period.key)) }.semantics {
+                        category.categoryName, null, Modifier.clickable { nav.open(CategoryDetail(id, data.period)) }.semantics {
                             customActions = listOf(
                                 CustomAccessibilityAction("Move up") { move(id, -1).also { if (it) onOrder(list.map { c -> c.categoryId }) } },
                                 CustomAccessibilityAction("Move down") { move(id, 1).also { if (it) onOrder(list.map { c -> c.categoryId }) } },

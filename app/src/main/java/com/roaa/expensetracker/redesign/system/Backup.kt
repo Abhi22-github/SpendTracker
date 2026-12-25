@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.room.withTransaction
 import com.roaa.expensetracker.database.AppDatabase
 import com.roaa.expensetracker.model.uiDataModels.CurrencyClass
-import com.roaa.expensetracker.redesign.data.FILL_USUAL_CATEGORY
+import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.redesign.data.LAST_BACKUP
 import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import com.roaa.expensetracker.redesign.data.OLD_BUDGET_CONVERTED
@@ -81,7 +81,7 @@ class Backup @Inject constructor(
             .put("country", currency.countryName).put("code", currency.currencyCode).put("name", currency.currencyDisplayName)
             .put("symbol", currency.currencySymbol).put("flag", currency.flag)
             .put("theme", prefs.getThemeValue(THEME_MODE).first()).put("monthStart", prefs.getLongValue(MONTH_START_DAY).first())
-            .put("fillCategory", prefs.getBooleanValue(FILL_USUAL_CATEGORY).first()))
+            .put("suggestCategory", prefs.getBooleanValue(SUGGEST_CATEGORY, default = true).first()))
     }
 
     private suspend fun import(json: JSONObject) {
@@ -108,7 +108,7 @@ class Backup @Inject constructor(
             prefs.setCurrency(CurrencyClass(getString("country"), getString("code"), getString("name"), getString("symbol"), getString("flag")))
             prefs.saveThemeValue(getString("theme"), THEME_MODE)
             prefs.saveLongValue(getLong("monthStart"), MONTH_START_DAY)
-            prefs.saveBooleanValue(getBoolean("fillCategory"), FILL_USUAL_CATEGORY)
+            prefs.saveBooleanValue(optBoolean("suggestCategory", true), SUGGEST_CATEGORY)
         }
         prefs.saveBooleanValue(true, OLD_BUDGET_CONVERTED)
         prefs.saveBooleanValue(true, IS_ONBOARDING_COMPLETED)

@@ -58,7 +58,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import com.roaa.expensetracker.redesign.data.AppData
-import com.roaa.expensetracker.redesign.data.INSIGHTS_CALENDAR
 import com.roaa.expensetracker.redesign.logic.Period
 import com.roaa.expensetracker.redesign.screens.AccountDetailScreen
 import com.roaa.expensetracker.redesign.screens.AccountsScreen
@@ -154,9 +153,8 @@ private fun OpenFromOutside(model: AppModel, nav: Nav, isReady: Boolean) {
             Notifier.SCREEN_BUDGET -> model.tab.value = Tab.Budget
             Notifier.SCREEN_INSIGHTS -> {
                 // The summary is about the month that just ended
-                model.month.value = model.data.value?.period?.month?.minusMonths(1)
-                model.set(INSIGHTS_CALENDAR, false)
-                model.tab.value = Tab.Insights
+                model.shown.value = model.data.value?.period?.month?.minusMonths(1)?.let { Shown(it) }
+                model.openInsights(InsightsSide.Categories)
             }
         }
         model.openNext.value = null
@@ -265,6 +263,7 @@ private const val MESSAGE_MILLIS = 5_000L
 /** One bar for everything that was saved, deleted or moved. */
 @Composable
 private fun MessageBar(model: AppModel, modifier: Modifier) {
+    val nav = LocalNav.current
     val message by model.message.collectAsState()
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(message) {
@@ -283,7 +282,10 @@ private fun MessageBar(model: AppModel, modifier: Modifier) {
         ) {
             Txt(shown.text, Modifier.weight(1f).padding(vertical = 12.dp), 13, 500, color = palette.onSnackbar, maxLines = 2)
             if (shown.undo != null) Box(
-                Modifier.heightIn(min = 44.dp).clip(FieldShape).clickable(role = Role.Button) { model.undo(shown) }.padding(horizontal = 12.dp),
+                Modifier.heightIn(min = 44.dp).clip(FieldShape).clickable(role = Role.Button) {
+                    model.undo(shown)
+                    shown.reopen?.let(nav::open)
+                }.padding(horizontal = 12.dp),
                 Alignment.Center
             ) { Txt("Undo", size = 13, color = palette.snackbarAction) }
         }

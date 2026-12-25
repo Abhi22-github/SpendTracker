@@ -45,9 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -76,6 +75,8 @@ import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.bottomGap
 import com.roaa.expensetracker.redesign.ui.card
 import com.roaa.expensetracker.redesign.ui.palette
+import com.roaa.expensetracker.redesign.ui.vibrateDone
+import com.roaa.expensetracker.redesign.ui.vibrateWrong
 import kotlinx.coroutines.delay
 
 private enum class LockStep { Fingerprint, Pin, Forgot, NewPin }
@@ -203,7 +204,7 @@ private fun PinPad(
                 message, Modifier.heightIn(min = 24.dp).semantics { liveRegion = LiveRegionMode.Polite }, 13, 600, palette.error, TextAlign.Center
             )
         }
-        Keypad(hasDot = false, keyHeight, isEnabled, onKey)
+        Keypad(hasDot = false, keyHeight, isEnabled, onKey = onKey)
         if (below != null) Box(Modifier.padding(top = 16.dp)) { below() }
     }
 }
@@ -213,7 +214,7 @@ private fun PinPad(
 private fun EnterPin(
     lock: AppLock, title: String, onRight: () -> Unit, onBack: (() -> Unit)? = null, onFingerprint: (() -> Unit)? = null, onForgot: (() -> Unit)? = null
 ) {
-    val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
     var pin by remember { mutableStateOf("") }
     var isWrong by remember { mutableStateOf(false) }
     var wait by remember { mutableIntStateOf(lock.secondsToWait()) }
@@ -238,8 +239,8 @@ private fun EnterPin(
     })) { key ->
         pin = if (key == KEY_DELETE) pin.dropLast(1) else pin + key
         if (pin.length == AppLock.PIN_LENGTH) {
-            if (lock.check(pin)) onRight() else {
-                haptic.performHapticFeedback(HapticFeedbackType.Reject)
+            if (lock.check(pin)) { view.vibrateDone(); onRight() } else {
+                view.vibrateWrong()
                 isWrong = true
                 wait = lock.secondsToWait()
                 pin = ""
@@ -251,7 +252,7 @@ private fun EnterPin(
 /** Asks for a new PIN twice. */
 @Composable
 private fun ChoosePin(onBack: () -> Unit, onDone: (String) -> Unit) {
-    val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
     var pin by remember { mutableStateOf("") }
     var first by remember { mutableStateOf("") }
     var isDifferent by remember { mutableStateOf(false) }
@@ -266,7 +267,7 @@ private fun ChoosePin(onBack: () -> Unit, onDone: (String) -> Unit) {
                 "" -> { first = pin; isDifferent = false }
                 pin -> onDone(pin)
                 else -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.Reject)
+                    view.vibrateWrong()
                     first = ""
                     isDifferent = true
                 }

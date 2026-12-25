@@ -1,5 +1,31 @@
 package com.roaa.expensetracker.redesign.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.Icon
+import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.roaa.expensetracker.redesign.data.hasBalance
+import com.roaa.expensetracker.utilities.Constants.CASH
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.time.temporal.WeekFields
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +65,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** All categories of [type] with a search box. [onNew] is null where a new one cannot be made. */
+/** All categories of [type], with a search box when there are many. [onNew] is null where a new one cannot be made. */
 @Composable
 fun CategorySheet(
     data: AppData, type: String, selected: Long?, onDismiss: () -> Unit, onNew: (() -> Unit)?, onPick: (CategoryClass) -> Unit
@@ -48,15 +74,17 @@ fun CategorySheet(
     bottom = onNew?.let { { BigButton("New category", Modifier.fillMaxWidth(), ButtonKind.Second) { onDismiss(); it() } } }
 ) {
     var search by remember { mutableStateOf("") }
-    Field("Search", search, "Find a category", showLabel = false) { search = it }
-    val list = data.categories.filter { it.categoryType == type && it.categoryName.contains(search.trim(), ignoreCase = true) }
+    val all = data.categories.filter { it.categoryType == type }
+    if (all.size > MANY) Field("Search", search, "Find a category", showLabel = false) { search = it }
+    val list = all.filter { it.categoryName.contains(search.trim(), ignoreCase = true) }
     if (list.isEmpty()) Txt("No category called “${search.trim()}”", weight = 500, color = palette.muted)
     TileGrid(list, if (LocalDensity.current.fontScale > LARGE_FONT) 3 else 4) {
-        ChoiceTile(it.categoryIconNumber, it.categoryId == selected, it.categoryName) { onPick(it); onDismiss() }
+        ChoiceTile(it.categoryIconNumber, it.categoryId == selected, it.categoryName, isCard = true) { onPick(it); onDismiss() }
     }
 }
 
 private const val LARGE_FONT = 1.3f
+private const val MANY = 12
 
 /** Lays [items] out in equal columns. */
 @Composable
@@ -70,8 +98,94 @@ fun <T> TileGrid(items: List<T>, columns: Int, gap: Dp = 16.dp, item: @Composabl
 }
 
 @Composable
-fun AccountSheet(data: AppData, selected: Long?, onDismiss: () -> Unit, title: String = "Paid with", onPick: (Long) -> Unit) =
-    PickSheet(title, data.accounts.map { it.bankAccountId to it.bankName }, selected, onDismiss, onPick)
+fun AccountSheet(data: AppData, selected: Long?, onDismiss: () -> Unit, onPick: (Long) -> Unit) = Sheet("Choose account", onDismiss) {
+    RowGroup(data.accounts.map { account ->
+        {
+            val isChosen = account.bankAccountId == selected
+            val balance = if (account.hasBalance) money.format(account.currentAmount) else "No balance set"
+            BaseRow(
+                account.bankName, balance,
+                Modifier.selectable(isChosen, role = Role.RadioButton) { onPick(account.bankAccountId); onDismiss() }.heightIn(min = 64.dp),
+                { LineTile(if (account.accountType == CASH) Lucide.Wallet else Lucide.Bank) }
+            ) { if (isChosen) Icon(Lucide.Check, null, Modifier.size(20.dp), palette.orange) }
+        }
+    })
+}
+
+/** First letters of the weekdays above the days of a month, starting as the region does. */
+@Composable
+fun WeekdayRow() {
+    val locale = LocalLocale.current.platformLocale
+    val first = WeekFields.of(locale).firstDayOfWeek
+    Row(Modifier.fillMaxWidth()) {
+        (0L..6L).forEach {
+            val weekday = first.plus(it)
+            Txt(
+                weekday.getDisplayName(TextStyle.NARROW, locale),
+                Modifier.weight(1f).semantics { contentDescription = weekday.getDisplayName(TextStyle.FULL, locale) },
+                12, 500, palette.muted, TextAlign.Center, 1
+            )
+        }
+    }
+}
+
+/** Splits [days] into weeks. Null is an empty place before the first or after the last one. */
+@Composable
+fun weeksOf(days: List<LocalDate>): List<List<LocalDate?>> {
+    val first = WeekFields.of(LocalLocale.current.platformLocale).firstDayOfWeek
+    val blanks = (days.first().dayOfWeek.value - first.value + 7) % 7
+    return (List<LocalDate?>(blanks) { null } + days).chunked(7).map { it + List(7 - it.size) { null } }
+}
+
+/** Day of an entry: today, yesterday or a month to pick from. Days after [today] are off. */
+@Composable
+fun DateSheet(selected: LocalDate, today: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) = Sheet("Choose date", onDismiss) {
+    var month by remember { mutableStateOf(YearMonth.from(selected)) }
+    val pick = { day: LocalDate -> onPick(day); onDismiss() }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(today to "Today", today.minusDays(1) to "Yesterday").forEach { (day, name) ->
+            Box(
+                Modifier.weight(1f).heightIn(min = 40.dp).clip(CircleShape).border(1.dp, if (day == selected) palette.orange else palette.fieldLine, CircleShape)
+                    .selectable(day == selected, role = Role.RadioButton) { pick(day) },
+                Alignment.Center
+            ) { Txt(name, size = 13, maxLines = 1) }
+        }
+    }
+    Column(Modifier.fillMaxWidth().card().padding(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(Lucide.ChevronLeft, "Previous month") { month = month.minusMonths(1) }
+            Txt("${month.monthName} ${month.year}", Modifier.weight(1f).semantics { heading() }, align = TextAlign.Center, maxLines = 1)
+            val hasNext = month < YearMonth.from(today)
+            RoundButton(Lucide.ChevronRight, "Next month", Modifier.alpha(if (hasNext) 1f else 0.35f)) { if (hasNext) month = month.plusMonths(1) }
+        }
+        WeekdayRow()
+        val weeks = weeksOf((1..month.lengthOfMonth()).map(month::atDay))
+        // Always as tall as the longest month, so that the arrows stay where they are
+        (weeks + List(MAX_WEEKS - weeks.size) { emptyList() }).forEach { week ->
+            Row(Modifier.fillMaxWidth().height(44.dp)) {
+                week.forEach { day ->
+                    if (day == null) Spacer(Modifier.weight(1f)) else {
+                        val on = day == selected
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight().selectable(on, day <= today, Role.RadioButton) { pick(day) }
+                                .semantics { contentDescription = day.dayMonthLong },
+                            Alignment.Center
+                        ) {
+                            Box(Modifier.size(40.dp).background(if (on) palette.orange else Color.Transparent, CircleShape), Alignment.Center) {
+                                Amount(
+                                    day.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, 15,
+                                    if (on) palette.onOrange else if (day > today) palette.muted.copy(alpha = 0.5f) else palette.text, weight = 500
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val MAX_WEEKS = 6
 
 /** Number pad in a sheet. An empty amount is only accepted when [emptyButton] says what that means. */
 @Composable
@@ -134,6 +248,36 @@ fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, from: LocalDate? = nul
         dismissButton = { SmallButton("Cancel", kind = ButtonKind.Quiet, onClick = onDismiss) },
         colors = DatePickerDefaults.colors(containerColor = palette.background)
     ) { DatePicker(state, colors = DatePickerDefaults.colors(containerColor = palette.background)) }
+}
+
+/** Android's picker for a first and a last day, up to [to]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatesDialog(initial: ClosedRange<LocalDate>?, to: LocalDate, onDismiss: () -> Unit, onPick: (ClosedRange<LocalDate>) -> Unit) {
+    val state = rememberDateRangePickerState(
+        initial?.start?.toUtcMillis(), initial?.endInclusive?.toUtcMillis(), initialDisplayedMonthMillis = (initial?.start ?: to).toUtcMillis(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis.toUtcDate() <= to
+            override fun isSelectableYear(year: Int) = year <= to.year
+        }
+    )
+    DatePickerDialog(
+        onDismiss,
+        confirmButton = {
+            SmallButton("Choose", Modifier.padding(end = 12.dp, bottom = 8.dp), ButtonKind.Main, enabled = state.selectedStartDateMillis != null) {
+                val start = state.selectedStartDateMillis?.toUtcDate() ?: return@SmallButton
+                onPick(start..(state.selectedEndDateMillis?.toUtcDate() ?: start))
+                onDismiss()
+            }
+        },
+        dismissButton = { SmallButton("Cancel", kind = ButtonKind.Quiet, onClick = onDismiss) },
+        colors = DatePickerDefaults.colors(containerColor = palette.background)
+    ) {
+        DateRangePicker(
+            state, Modifier.weight(1f), title = { Txt("Pick dates", Modifier.padding(start = 24.dp, top = 24.dp), 13, 500, palette.muted) },
+            colors = DatePickerDefaults.colors(containerColor = palette.background, dayInSelectionRangeContainerColor = palette.soft)
+        )
+    }
 }
 
 private fun LocalDate.toUtcMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

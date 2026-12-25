@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -56,18 +55,18 @@ import com.roaa.expensetracker.redesign.ui.RoundButton
 import com.roaa.expensetracker.redesign.ui.Sheet
 import com.roaa.expensetracker.redesign.ui.TransactionGroup
 import com.roaa.expensetracker.redesign.ui.Txt
+import com.roaa.expensetracker.redesign.ui.WeekdayRow
 import com.roaa.expensetracker.redesign.ui.dayMonthLong
 import com.roaa.expensetracker.redesign.ui.label
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
 import com.roaa.expensetracker.redesign.ui.shortName
 import com.roaa.expensetracker.redesign.ui.tabBottomPadding
+import com.roaa.expensetracker.redesign.ui.weeksOf
 import com.roaa.expensetracker.utilities.toLong
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.time.temporal.WeekFields
 
 /** The calendar side of Insights. */
 @Composable
@@ -99,38 +98,29 @@ private fun Modifier.monthSwipe(period: Period, data: AppData, onMonth: (YearMon
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Month(data: AppData, period: Period) {
-    val status = data.status(period)
     val spending = remember(data, period) {
-        generateSequence(period.start) { it.plusDays(1) }.takeWhile { it <= period.end }.associateWith { data.on(it).spent() }
+        generateSequence(maxOf(period.start, period.end.minusYears(1).plusDays(1))) { it.plusDays(1) }.takeWhile { it <= period.end }.associateWith { data.on(it).spent() }
     }
-    var chosen by rememberSaveable(period.key) {
+    var chosen by rememberSaveable(period.start.toEpochDay(), period.end.toEpochDay()) {
         val lastWithEntry = spending.keys.lastOrNull { data.on(it).isNotEmpty() }
-        mutableLongStateOf((if (data.today in period) data.today else lastWithEntry ?: period.start).toEpochDay())
+        mutableLongStateOf((if (data.today in period) data.today else lastWithEntry ?: period.end).toEpochDay())
     }
     val day = LocalDate.ofEpochDay(chosen)
-    val daily = status.dailyBudget
+    val daily = data.dailyBudget(period)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = tabBottomPadding), Arrangement.spacedBy(12.dp)) {
         Panel {
-            val locale = LocalLocale.current.platformLocale
-            val firstDay = WeekFields.of(locale).firstDayOfWeek
-            Row(Modifier.fillMaxWidth()) {
-                (0L..6L).forEach {
-                    val weekday = firstDay.plus(it)
-                    Txt(
-                        weekday.getDisplayName(TextStyle.NARROW, locale),
-                        Modifier.weight(1f).semantics { contentDescription = weekday.getDisplayName(TextStyle.FULL, locale) },
-                        12, 500, palette.muted, TextAlign.Center, 1
-                    )
-                }
-            }
-            val blanks = ((period.start.dayOfWeek.value - firstDay.value + 7) % 7)
-            (List<LocalDate?>(blanks) { null } + spending.keys).chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth()) {
-                    week.forEach { date ->
-                        if (date == null) Spacer(Modifier.weight(1f))
-                        else DayCell(date, spending.getValue(date), daily, date == day, Modifier.weight(1f)) { chosen = date.toEpochDay() }
+            WeekdayRow()
+            // Several months under each other need their names
+            val months = if (period.isMonth) listOf(spending.keys.toList()) else spending.keys.groupBy { YearMonth.from(it) }.values.toList()
+            months.forEach { days ->
+                if (months.size > 1) Txt(YearMonth.from(days.first()).label(data.today), Modifier.padding(top = 12.dp, start = 8.dp), 13)
+                weeksOf(days).forEach { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        week.forEach { date ->
+                            if (date == null) Spacer(Modifier.weight(1f))
+                            else DayCell(date, spending.getValue(date), daily, date == day, Modifier.weight(1f)) { chosen = date.toEpochDay() }
+                        }
                     }
-                    repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             if (daily != null) {
@@ -179,12 +169,15 @@ private fun DayCell(date: LocalDate, spent: BigDecimal, daily: BigDecimal?, isCh
 
 private val SWIPE_DISTANCE = 64.dp
 
-/** A year of months, for both sides of Insights. */
+/** A year of months, for all sides of Insights. [onDates] is for any other first and last day. */
 @Composable
-fun MonthPicker(data: AppData, selected: YearMonth, onDismiss: () -> Unit, onPick: (YearMonth?) -> Unit) {
-    var year by remember { mutableIntStateOf(selected.year) }
+fun MonthPicker(data: AppData, selected: YearMonth?, onDismiss: () -> Unit, onDates: () -> Unit, onPick: (YearMonth?) -> Unit) {
+    var year by remember { mutableIntStateOf((selected ?: data.period.month).year) }
     Sheet("Choose a month", onDismiss, bottom = {
-        BigButton("Go to today", Modifier.fillMaxWidth(), ButtonKind.Quiet) { onPick(null); onDismiss() }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BigButton("Go to today", Modifier.weight(1f), ButtonKind.Quiet) { onPick(null); onDismiss() }
+            BigButton("Pick dates", Modifier.weight(1f), ButtonKind.Quiet) { onDismiss(); onDates() }
+        }
     }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             RoundButton(Lucide.ChevronLeft, "Previous year") { year-- }

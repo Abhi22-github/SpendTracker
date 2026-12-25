@@ -118,6 +118,7 @@ class BankFlowTest : AppTest() {
         see("Enter an amount")
         see("HDFC")
         keys("25")
+        click("Choose a category")
         click("Bills")
         click("Save ₹25")
         see("1 transaction")

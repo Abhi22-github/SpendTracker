@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.data
 
+import com.roaa.expensetracker.utilities.toLocalDate
 import androidx.room.withTransaction
 import com.roaa.expensetracker.database.AppDatabase
 import com.roaa.expensetracker.model.BankAccountsClass
@@ -11,6 +12,7 @@ import com.roaa.expensetracker.redesign.logic.categoryHint
 import com.roaa.expensetracker.redesign.logic.dailyAmount
 import com.roaa.expensetracker.redesign.logic.nextDue
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
+import com.roaa.expensetracker.utilities.Constants.INCOME
 import com.roaa.expensetracker.utilities.Constants.PRIMARY
 import com.roaa.expensetracker.utilities.preferenceManger.LAST_USED_BANK_ID
 import com.roaa.expensetracker.utilities.preferenceManger.PreferenceManager
@@ -39,7 +41,7 @@ class AppActions @Inject constructor(private val db: AppDatabase, private val pr
         dao.lastTransactionId().also { if (billId != null) dao.save(TransactionExtra(it, null, billId)) }
     }
 
-    suspend fun rememberAccount(id: Long) = prefs.saveLongValue(id, LAST_USED_BANK_ID)
+    suspend fun rememberAccount(id: Long, type: String) = prefs.saveLongValue(id, if (type == INCOME) LAST_INCOME_ACCOUNT else LAST_USED_BANK_ID)
 
     suspend fun update(transaction: TransactionClass) = transactions.updateTransactionAndPropagateChanges(transaction)
 
@@ -181,7 +183,8 @@ class AppActions @Inject constructor(private val db: AppDatabase, private val pr
     suspend fun moveLeftover(data: AppData) {
         val last = data.periodOf(data.period.month.minusMonths(1))
         if (data.budgetFor(last) == null) return
-        if (data.contributions.any { it.leftoverMonth == last.key }) return
+        // Finishing a budget early can give two budgets in a row the same key, so the date counts as well
+        if (data.contributions.any { it.leftoverMonth == last.key && it.date.toLocalDate() > last.end }) return
         val goal = data.goals.firstOrNull { it.addLeftover } ?: return
         val left = data.status(last).left
         if (left.signum() > 0) dao.insert(GoalContribution(0, goal.id, left, data.today.toLong(), last.key))

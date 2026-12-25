@@ -1,5 +1,10 @@
 package com.roaa.expensetracker.redesign
 
+import android.database.SQLException
+import com.roaa.expensetracker.model.CategoryClass
+import com.roaa.expensetracker.redesign.system.CategorySuggester
+import java.time.LocalDate
+import kotlinx.coroutines.async
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
@@ -9,7 +14,7 @@ import com.roaa.expensetracker.model.uiDataModels.CurrencyClass
 import com.roaa.expensetracker.redesign.data.AppActions
 import com.roaa.expensetracker.redesign.data.AppData
 import com.roaa.expensetracker.redesign.data.AppDataSource
-import com.roaa.expensetracker.redesign.data.INSIGHTS_CALENDAR
+import com.roaa.expensetracker.redesign.data.INSIGHTS_SIDE
 import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import com.roaa.expensetracker.redesign.logic.Money
 import com.roaa.expensetracker.redesign.system.AppLock
@@ -35,8 +40,11 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 import javax.inject.Inject
 
-/** Short message above the bottom bar. [undo] is null when there is nothing to take back. */
-class Message(val text: String, val undo: (suspend () -> Unit)? = null)
+/** Short message above the bottom bar. [undo] is null when there is nothing to take back. It opens [reopen] afterwards. */
+class Message(val text: String, val reopen: Add? = null, val undo: (suspend () -> Unit)? = null)
+
+/** Either a [month] or picked [dates]. */
+data class Shown(val month: YearMonth, val dates: ClosedRange<LocalDate>? = null)
 
 @HiltViewModel
 class AppModel @Inject constructor(
@@ -45,6 +53,7 @@ class AppModel @Inject constructor(
     private val prefs: PreferenceManager,
     val lock: AppLock,
     val backup: Backup,
+    private val suggester: CategorySuggester,
     private val notifier: Notifier,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -59,10 +68,11 @@ class AppModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM.toString())
 
     /** Which side of Insights is open. */
-    val showCalendar = prefs.getBooleanValue(INSIGHTS_CALENDAR).stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val insightsSide = prefs.getLongValue(INSIGHTS_SIDE).map { InsightsSide.entries.getOrElse(it.toInt()) { InsightsSide.Categories } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, InsightsSide.Categories)
 
-    /** Month shown on both sides of Insights. Null means the current one. */
-    val month = MutableStateFlow<YearMonth?>(null)
+    /** What all sides of Insights show: a month, picked dates, or the current month when it is null. */
+    val shown = MutableStateFlow<Shown?>(null)
 
     val tab = MutableStateFlow(Tab.Home)
 
@@ -98,7 +108,7 @@ class AppModel @Inject constructor(
     }
 
     fun show(text: String, undo: (suspend () -> Unit)? = null) {
-        message.value = Message(text, undo)
+        message.value = Message(text, null, undo)
     }
 
     fun undo(message: Message) {
@@ -106,13 +116,34 @@ class AppModel @Inject constructor(
         message.undo?.let { launch(it) }
     }
 
-    /** Saves a transaction, offers to undo it and warns when it brings a limit close. */
-    fun add(type: String, amount: BigDecimal, note: String, at: LocalDateTime, categoryId: Long, accountId: Long, where: String) = launch {
+    /**
+     * Saves a transaction, offers to undo it and warns when it brings a limit close. [entry] is what was typed,
+     * for undo. Returns false when it could not be saved. It goes on when the screen is closed.
+     */
+    suspend fun add(entry: Add, amount: BigDecimal, at: LocalDateTime): Boolean = viewModelScope.async {
         val before = source.data.first()
-        val id = actions.add(type, amount, note, at, categoryId, accountId)
-        actions.rememberAccount(accountId)
-        show("${before.money.format(amount)} saved in $where") { actions.deleteById(id) }
-        notifier.warnAboutLimits(before, source.data.first { data -> data.transactions.any { it.transaction.id == id } })
+        val id = try {
+            actions.add(entry.type, amount, entry.note, at, entry.categoryId, entry.accountId)
+        } catch (_: SQLException) {
+            return@async false
+        }
+        val name = before.category(entry.categoryId)?.categoryName
+        message.value = Message("${before.money.format(amount)} saved in $name", entry) { actions.deleteById(id) }
+        launch {
+            actions.rememberAccount(entry.accountId, entry.type)
+            notifier.warnAboutLimits(before, source.data.first { data -> data.transactions.any { it.transaction.id == id } })
+        }
+        true
+    }.await()
+
+    /** Category that [note] is probably about, or null. */
+    suspend fun suggestCategory(note: String, type: String): CategoryClass? = suggester.suggest(note, type, source.data.first())
+
+    fun prepareSuggestions() = launch { suggester.prepare() }
+
+    fun openInsights(side: InsightsSide) {
+        set(INSIGHTS_SIDE, side.ordinal.toLong())
+        tab.value = Tab.Insights
     }
 
     fun <T> set(key: Preferences.Key<T>, value: T) = launch {

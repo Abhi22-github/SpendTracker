@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -93,8 +92,8 @@ private fun PageTitle(title: String, text: String) = Column(verticalArrangement 
 }
 
 @Composable
-private fun Picture(@DrawableRes image: Int, light: Color, dark: Color, height: Dp) = Box(
-    Modifier.fillMaxWidth().height(height).clip(CardShape).background(if (palette.isDark) dark else light), Alignment.Center
+private fun Picture(@DrawableRes image: Int, height: Dp) = Box(
+    Modifier.fillMaxWidth().height(height).clip(CardShape).background(palette.track), Alignment.Center
 ) { Image(painterResource(image), null, Modifier.fillMaxWidth().height(230.dp)) }
 
 @Composable
@@ -105,7 +104,7 @@ fun WelcomeScreen(model: AppModel) {
         BigButton("Get started", Modifier.fillMaxWidth()) { nav.open(SetupBudget) }
         BigButton("Restore a backup", Modifier.fillMaxWidth(), ButtonKind.Second, onClick = restore)
     }) {
-        Picture(R.drawable.onboarding_1, Color(0xFFEADCCB), Color(0xFFCDBBA5), 380.dp)
+        Picture(R.drawable.onboarding_1, 380.dp)
         Column(Modifier.padding(vertical = 24.dp), Arrangement.spacedBy(12.dp)) {
             Txt("Know what you can spend today", Modifier.semantics { heading() }, 24)
             Txt("Set one number. The app does the maths each time you spend.", weight = 500, color = palette.muted)
@@ -152,7 +151,7 @@ fun SetupHelpScreen(data: AppData, model: AppModel) {
         }
     }) {
         PageTitle("Let the app do some of the typing", "All of these are optional and live in Settings.")
-        Picture(R.drawable.onboarding_4, Color(0xFFF1CD9B), Color(0xFFD3AE7C), 240.dp)
+        Picture(R.drawable.onboarding_4, 240.dp)
         RowGroup(listOf(
             {
                 SwitchRow(

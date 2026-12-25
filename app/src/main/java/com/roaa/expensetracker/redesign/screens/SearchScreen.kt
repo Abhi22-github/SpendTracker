@@ -171,7 +171,7 @@ fun SearchScreen(data: AppData, model: AppModel) {
         Filter.Months -> PickSheet("Month", monthOptions, months, close) { months = it }
         Filter.Type -> PickSheet("Type", typeOptions, type, close) { type = it }
         Filter.Amount -> AmountSheet("Amounts over", minAmount, close) { minAmount = it }
-        Filter.Account -> AccountSheet(data, accountId, close, "Account") { accountId = it }
+        Filter.Account -> AccountSheet(data, accountId, close) { accountId = it }
         Filter.Category -> CategorySheet(data, type ?: EXPENSE, categoryId, close, null) { categoryId = it.categoryId }
         null -> Unit
     }

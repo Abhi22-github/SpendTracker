@@ -47,7 +47,7 @@ class CategoryFlowTest : AppTest() {
         launch()
         clickIcon("Add transaction")
         keys("40")
-        click("More")
+        click("Choose a category")
         click("New category")
         type(0, "Hobby")
         click("Save")

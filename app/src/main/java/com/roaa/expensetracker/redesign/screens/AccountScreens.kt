@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.screens
 
+import com.roaa.expensetracker.redesign.data.hasBalance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,8 +101,7 @@ fun AccountsScreen(data: AppData, model: AppModel) {
             IconTile(cash.cardIconNumber)
             Column(Modifier.weight(1f)) {
                 Txt(cash.bankName, maxLines = 1)
-                val isSet = cash.initialAmount.signum() != 0 || cash.currentAmount.signum() != 0
-                Txt(if (isSet) money.format(cash.currentAmount) else "No balance set", size = 12, weight = 500, color = palette.muted)
+                Txt(if (cash.hasBalance) money.format(cash.currentAmount) else "No balance set", size = 12, weight = 500, color = palette.muted)
             }
             BigButton("Set balance", kind = ButtonKind.Second) { isSettingCash = true }
         }

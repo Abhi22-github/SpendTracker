@@ -5,6 +5,8 @@ import com.roaa.expensetracker.model.BankAccountsClass
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.model.uiDataModels.CurrencyClass
 import com.roaa.expensetracker.redesign.logic.BudgetStatus
+import com.roaa.expensetracker.redesign.logic.MonthStats
+import com.roaa.expensetracker.redesign.logic.Spending
 import com.roaa.expensetracker.redesign.logic.Period
 import com.roaa.expensetracker.redesign.logic.dueDatesIn
 import com.roaa.expensetracker.utilities.Constants.CASH
@@ -19,8 +21,9 @@ data class Settings(
     val monthStartDay: Int,
     val readMessages: Boolean,
     val billReminders: Boolean,
-    val fillUsualCategory: Boolean,
+    val suggestCategory: Boolean,
     val lastAccountId: Long,
+    val lastIncomeAccountId: Long,
     val goalsExplained: Boolean,
     val lastBackup: Long,
 )
@@ -54,15 +57,20 @@ data class AppData(
     }.map { it.bankAccountId }.filter { account(it) != null }
 
     fun periodOf(month: YearMonth) = Period(month, settings.monthStartDay)
+    fun periodOf(dates: ClosedRange<LocalDate>) = Period(YearMonth.from(dates.start), settings.monthStartDay, dates)
     fun on(day: LocalDate): List<TransactionWithDetails> = byDay[day].orEmpty()
     fun inPeriod(period: Period) = transactions.filter { it.day in period }
 
-    fun budgetFor(period: Period): MonthlyBudget? = budgets.lastOrNull { it.effectiveMonth <= period.key }
+    fun budgetFor(period: Period): MonthlyBudget? = if (period.isMonth) budgets.lastOrNull { it.effectiveMonth <= period.key } else null
 
     fun status(period: Period = this.period) =
         BudgetStatus(period, budgetFor(period)?.amount, inPeriod(period).spent(), today)
 
-    fun limitOf(categoryId: Long, period: Period = this.period): BigDecimal? =
+    /** What a day may cost. For picked dates it is that of the month they end in. */
+    fun dailyBudget(period: Period): BigDecimal? =
+        status(if (period.isMonth) period else Period.containing(period.end, settings.monthStartDay)).dailyBudget
+
+    fun limitOf(categoryId: Long, period: Period = this.period): BigDecimal? = if (!period.isMonth) null else
         limits.lastOrNull { it.categoryId == categoryId && it.effectiveMonth <= period.key }
             ?.amount?.takeIf { it.signum() > 0 }
 
@@ -79,6 +87,14 @@ data class AppData(
     fun category(id: Long) = categories.firstOrNull { it.categoryId == id }
     fun account(id: Long) = accounts.firstOrNull { it.bankAccountId == id }
     val cash: BankAccountsClass? get() = accounts.firstOrNull { it.accountType == CASH }
+
+    /** Rent, instalments and bills: what does not depend on how someone spends from day to day. */
+    fun isFixed(item: TransactionWithDetails) =
+        item.category.categoryName in FIXED_CATEGORIES || transactionExtras[item.transaction.id]?.billId != null
+
+    fun stats(period: Period) = MonthStats(
+        period, inPeriod(period).filter { it.isCounted }.map { Spending(it.day, it.transaction.amount, isFixed(it)) }, dailyBudget(period), today
+    )
 
     fun savedFor(goalId: Long): BigDecimal = contributions.filter { it.goalId == goalId }.sumOf { it.amount }
 
@@ -104,6 +120,11 @@ data class AppData(
     fun income(period: Period): BigDecimal =
         inPeriod(period).filter { !it.isExpense }.sumOf { it.transaction.amount }
 }
+
+private val FIXED_CATEGORIES = setOf("Housing", "EMI", "Bills")
+
+/** Cash starts at zero, which means that nobody has counted it yet. */
+val BankAccountsClass.hasBalance: Boolean get() = accountType != CASH || initialAmount.signum() != 0 || currentAmount.signum() != 0
 
 val TransactionWithDetails.day: LocalDate get() = transaction.date.toLocalDate()
 val TransactionWithDetails.isExpense: Boolean get() = transaction.type == EXPENSE

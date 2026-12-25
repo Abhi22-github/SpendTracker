@@ -1,10 +1,14 @@
 package com.roaa.expensetracker.redesign
 
+import com.roaa.expensetracker.redesign.logic.Period
+import com.roaa.expensetracker.utilities.toLong
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavController
 import kotlinx.serialization.Serializable
 
 enum class Tab { Home, Budget, Insights }
+
+enum class InsightsSide { Categories, Calendar, Stats }
 
 @Serializable sealed interface Route
 
@@ -19,12 +23,18 @@ enum class Tab { Home, Budget, Insights }
 /** The three tabs. */
 @Serializable data object Main : Route
 
-@Serializable data class Add(val categoryId: Long = 0, val accountId: Long = 0, val day: Long = 0) : Route
+/** Anything that is given is already filled in. */
+@Serializable data class Add(
+    val categoryId: Long = 0, val accountId: Long = 0, val day: Long = 0, val type: String = "", val amount: String = "", val note: String = ""
+) : Route
 @Serializable data class Review(val change: Long = 0) : Route
 @Serializable data class Transaction(val id: Long) : Route
 @Serializable data object Search : Route
-/** [month] is yyyyMM. */
-@Serializable data class CategoryDetail(val id: Long, val month: Int) : Route
+/** [month] is yyyyMM. [from] and [to] are yyyyMMdd, for dates that were picked. */
+@Serializable data class CategoryDetail(val id: Long, val month: Int, val from: Long = 0, val to: Long = 0) : Route {
+    constructor(id: Long, period: Period) :
+        this(id, period.key, if (period.isMonth) 0 else period.start.toLong(), if (period.isMonth) 0 else period.end.toLong())
+}
 @Serializable data object EditBudget : Route
 @Serializable data object Bills : Route
 @Serializable data object Goals : Route

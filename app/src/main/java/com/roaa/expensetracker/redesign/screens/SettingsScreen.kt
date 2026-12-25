@@ -35,7 +35,7 @@ import com.roaa.expensetracker.redesign.Goals
 import com.roaa.expensetracker.redesign.LocalNav
 import com.roaa.expensetracker.redesign.PermMessages
 import com.roaa.expensetracker.redesign.data.AppData
-import com.roaa.expensetracker.redesign.data.FILL_USUAL_CATEGORY
+import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.redesign.data.READ_BANK_MESSAGES
 import com.roaa.expensetracker.redesign.data.day
 import com.roaa.expensetracker.redesign.data.toDateTime
@@ -104,8 +104,8 @@ fun SettingsScreen(data: AppData, model: AppModel) {
                     )
                 },
                 {
-                    SwitchRow(Lucide.Help, "Fill in a usual category", "For faster entry", data.settings.fillUsualCategory) {
-                        model.set(FILL_USUAL_CATEGORY, it)
+                    SwitchRow(Lucide.Sparkles, "Suggest a category", "From your note, on this phone", data.settings.suggestCategory) {
+                        model.set(SUGGEST_CATEGORY, it)
                     }
                 },
             ))

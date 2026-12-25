@@ -1,5 +1,7 @@
 package com.roaa.expensetracker.redesign.screens
 
+import com.roaa.expensetracker.redesign.ui.ConfirmDialog
+import com.roaa.expensetracker.redesign.ui.dayMonthLong
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,20 +61,26 @@ fun EditBudgetScreen(data: AppData, model: AppModel) {
         startDay != data.settings.monthStartDay || goalId != oldGoal || changed.isNotEmpty()
     val leave = rememberLeave(isChanged, "Your budget", nav::back)
 
+    /** Saves what is on the screen for the month that starts on [first]. */
+    fun save(total: BigDecimal, first: Int) = model.launch {
+        val all = limits.mapNotNull { (id, value) -> value?.let { id to it } }.toMap()
+        model.actions.saveBudget(MonthlyBudget(Period.containing(data.today, first).key, total, alert), all + changed)
+        model.actions.setLeftoverGoal(goalId, data.goals)
+        if (first != data.settings.monthStartDay) model.setMonthStart(first)
+    }
+    // Ending today means that months start tomorrow, which has to be a day that every month has
+    val tomorrow = data.today.plusDays(1)
+    val canFinish = old != null && tomorrow.dayOfMonth <= Period.MAX_START_DAY && data.today != data.period.end
+    var isFinishing by remember { mutableStateOf(false) }
+
     SubScreen(if (old == null) "Set a budget" else "Edit budget", leave, bottom = {
         BigButton("Save", Modifier.fillMaxWidth(), enabled = amount != null) {
-            val total = amount ?: return@BigButton
-            model.launch {
-                val all = limits.mapNotNull { (id, value) -> value?.let { id to it } }.toMap()
-                model.actions.saveBudget(MonthlyBudget(period.key, total, alert), all + changed)
-                model.actions.setLeftoverGoal(goalId, data.goals)
-                if (startDay != data.settings.monthStartDay) model.setMonthStart(startDay)
-            }
+            amount?.let { save(it, startDay) }
             nav.back()
         }
     }) {
         BigAmount("Monthly budget", amount, amount?.let { "${money.format(dailyAmount(it, period.days))} a day" }) { amount = it }
-        RowGroup(listOf(
+        RowGroup(listOfNotNull(
             { SettingRow(Lucide.CalendarDays, "Period", value = period.range()) { picking = BudgetPick.Start } },
             {
                 val goal = data.goals.firstOrNull { it.id == goalId }
@@ -81,6 +89,7 @@ fun EditBudgetScreen(data: AppData, model: AppModel) {
                 }
             },
             { SettingRow(Lucide.Bell, "Alert me", value = alertOptions.firstOrNull { it.first == alert }?.second) { picking = BudgetPick.Alert } },
+            if (canFinish) ({ SettingRow(Lucide.Flag, "Finish early", "Ends this budget today") { isFinishing = true } }) else null,
         ))
         val expense = data.categories.filter { it.categoryType == EXPENSE }
         val sum = expense.sumOf { limits[it.categoryId] ?: BigDecimal.ZERO }
@@ -100,6 +109,21 @@ fun EditBudgetScreen(data: AppData, model: AppModel) {
         }
     }
 
+    if (isFinishing) {
+        val next = Period.containing(tomorrow, tomorrow.dayOfMonth)
+        val total = amount ?: data.status().budget
+        ConfirmDialog(
+            Lucide.Flag, "Finish this budget today?",
+            "A new one starts tomorrow and runs to ${next.end.dayMonthLong}. All your months, also the earlier ones, will then start on the " +
+                "${ordinal(tomorrow.dayOfMonth)}, so their totals change.",
+            "Finish today", "Keep it", false, {
+                isFinishing = false
+                if (total != null) save(total, tomorrow.dayOfMonth)
+                model.show("This budget ends today")
+                nav.back()
+            }
+        ) { isFinishing = false }
+    }
     val close = { picking = null }
     when (picking) {
         BudgetPick.Start -> MonthStartSheet(startDay, close) { startDay = it }

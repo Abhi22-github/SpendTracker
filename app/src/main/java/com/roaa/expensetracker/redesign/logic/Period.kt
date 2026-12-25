@@ -4,10 +4,12 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
-/** Budget month, named after the calendar month it starts in. */
-data class Period(val month: YearMonth, val startDay: Int) {
-    val start: LocalDate = month.atDay(startDay)
-    val end: LocalDate = month.plusMonths(1).atDay(startDay).minusDays(1)
+/** Budget month, named after the calendar month it starts in, or any [dates] that were picked. */
+data class Period(val month: YearMonth, val startDay: Int, val dates: ClosedRange<LocalDate>? = null) {
+    val start: LocalDate = dates?.start ?: month.atDay(startDay)
+    val end: LocalDate = dates?.endInclusive ?: month.plusMonths(1).atDay(startDay).minusDays(1)
+    /** Budgets and limits are for a month, so they do not count for picked dates. */
+    val isMonth: Boolean = dates == null
     val days: Int = ChronoUnit.DAYS.between(start, end).toInt() + 1
     /** Key used in the database, yyyyMM. */
     val key: Int = month.key

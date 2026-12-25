@@ -29,7 +29,7 @@ fun monthlyForGoal(amount: BigDecimal, today: LocalDate, finishBy: LocalDate): B
 }
 
 /** Largest first digits a keypad amount may have. */
-private const val MAX_WHOLE_DIGITS = 7
+const val MAX_WHOLE_DIGITS = 7
 private const val MAX_DECIMALS = 2
 const val KEY_DELETE = '<'
 

@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.ui
 
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
@@ -296,14 +297,14 @@ fun Chip(
 
 /** Two or three options in one track, such as Expense and Income. */
 @Composable
-fun <T> Segments(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) = Row(
+fun <T> Segments(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, height: Dp = 40.dp, onSelect: (T) -> Unit) = Row(
     modifier.clip(CircleShape).background(palette.track).padding(4.dp)
 ) {
     options.forEach { (value, label) ->
         val on = value == selected
-        val shadow = Shadow(3.dp, Color(0x24261E14), offset = DpOffset(0.dp, 1.dp))
+        val shadow = Shadow(3.dp, Color(0x1F141418), offset = DpOffset(0.dp, 1.dp))
         Box(
-            Modifier.weight(1f).heightIn(min = 40.dp).then(if (on) Modifier.dropShadow(CircleShape, shadow) else Modifier).clip(CircleShape)
+            Modifier.weight(1f).heightIn(min = height).then(if (on) Modifier.dropShadow(CircleShape, shadow) else Modifier).clip(CircleShape)
                 .background(if (on) palette.segment else Color.Transparent).selectable(on, role = Role.Tab) { onSelect(value) },
             Alignment.Center
         ) { Txt(label, size = 13, color = if (on) palette.text else palette.muted, maxLines = 1) }
@@ -417,17 +418,18 @@ private fun CategoryIcon(number: Int, isLarge: Boolean) {
 
 const val QUESTION_ICON = 99
 
-/** Icon that can be chosen. [isCard] makes the tile white with a line, for use on the page itself. */
+/** Icon that can be chosen. [isCard] makes the tile white with a line and puts an orange ring around the chosen one. */
 @Composable
 fun ChoiceTile(
     number: Int, selected: Boolean, label: String? = null, description: String? = null, isCard: Boolean = false, onClick: () -> Unit
 ) = Column(
     Modifier.clip(RoundedCornerShape(4.dp)).selectable(selected, role = Role.RadioButton, onClick = onClick)
         .semantics { if (description != null) contentDescription = description },
-    Arrangement.spacedBy(if (isCard) 8.dp else 4.dp), Alignment.CenterHorizontally
+    Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally
 ) {
-    val back = if (isCard) palette.card else palette.iconTile
-    Box(Modifier.size(56.dp).choice(selected, FieldShape, back, if (isCard) palette.line else back), Alignment.Center) { CategoryIcon(number, true) }
+    if (isCard) Box(Modifier.size(64.dp).border(2.dp, if (selected) palette.orange else Color.Transparent, RoundedCornerShape(20.dp)), Alignment.Center) {
+        Box(Modifier.size(56.dp).choice(false, FieldShape, line = palette.line), Alignment.Center) { CategoryIcon(number, true) }
+    } else Box(Modifier.size(56.dp).choice(selected, FieldShape, palette.iconTile, palette.iconTile), Alignment.Center) { CategoryIcon(number, true) }
     if (label != null) Txt(label, size = 12, weight = if (selected) 600 else 500, align = TextAlign.Center, maxLines = 1)
 }
 
@@ -510,14 +512,20 @@ fun FieldBox(line: Color = palette.fieldLine, onClick: (() -> Unit)? = null, con
 @Composable
 fun fieldStyle() = TextStyle(color = palette.text, fontSize = 15.sp, fontWeight = FontWeight(500), fontFamily = GoogleSans, letterSpacing = 0.sp)
 
-/** Number pad used for amounts and for the PIN. */
+/** Number pad used for amounts and for the PIN. Its keys have no outline when it [isPlain]. */
 @Composable
-fun Keypad(hasDot: Boolean, keyHeight: Dp = 56.dp, enabled: Boolean = true, onKey: (Char) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun Keypad(
+    hasDot: Boolean, keyHeight: Dp = 56.dp, enabled: Boolean = true, isPlain: Boolean = false, onKey: (Char) -> Unit
+) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val view = LocalView.current
     listOf("123", "456", "789", (if (hasDot) "." else " ") + "0" + KEY_DELETE).forEach { row ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             row.forEach { key ->
                 if (key == ' ') Spacer(Modifier.weight(1f)) else Box(
-                    Modifier.weight(1f).height(keyHeight).card().clickable(enabled, role = Role.Button) { onKey(key) }, Alignment.Center
+                    Modifier.weight(1f).height(keyHeight).then(if (isPlain) Modifier.clip(CardShape) else Modifier.card()).clickable(enabled, role = Role.Button) {
+                        view.vibrateKey()
+                        onKey(key)
+                    }, Alignment.Center
                 ) {
                     if (key == KEY_DELETE) Icon(Lucide.Backspace, "Delete", Modifier.size(24.dp), palette.text)
                     else Txt(key.toString(), size = 24)

@@ -1,5 +1,14 @@
 package com.roaa.expensetracker.redesign.screens
 
+import androidx.compose.runtime.mutableStateOf
+import com.roaa.expensetracker.redesign.data.isCounted
+import com.roaa.expensetracker.redesign.data.spent
+import com.roaa.expensetracker.redesign.ui.DayChart
+import com.roaa.expensetracker.redesign.ui.Sheet
+import com.roaa.expensetracker.redesign.ui.TotalChart
+import com.roaa.expensetracker.redesign.ui.TransactionRow
+import com.roaa.expensetracker.redesign.ui.withWeekday
+import java.time.LocalDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +86,7 @@ fun BudgetTab(data: AppData) {
     ) {
         TabHeader("Budget") { RoundButton(Lucide.Pencil, "Edit budget") { nav.open(EditBudget) } }
         Overview(status, status.budget)
+        Charts(data, status.budget)
         val month = data.billsPeriod
         val bills = if (data.bills.isEmpty()) "None yet" else "${money.format(data.dueIn(month, EXPENSE))} in ${month.label(data.today)}"
         val goals = if (data.goals.isEmpty()) "None yet" else "${money.format(data.goals.sumOf { data.savedFor(it.id) })} saved"
@@ -127,6 +137,38 @@ private fun Overview(status: BudgetStatus, budget: BigDecimal) = Panel {
     }
 }
 
+/** The month day by day: the total so far and what each day came to. */
+@Composable
+private fun Charts(data: AppData, budget: BigDecimal) {
+    val stats = remember(data) { data.stats(data.period) }
+    val daily = stats.dailyBudget ?: return
+    var opened by remember { mutableStateOf<LocalDate?>(null) }
+    if (stats.byDay.isEmpty()) return
+    Panel {
+        SectionTitle("Total spending", size = 15)
+        Txt("Adds up day by day against your budget", Modifier.padding(bottom = 12.dp), 12, 500, palette.muted)
+        TotalChart(data.period, data.today, stats.byDay, budget)
+    }
+    Panel {
+        val limit = money.format(daily)
+        SectionTitle("Spending per day", size = 15)
+        Txt(
+            if (stats.daysOver > 0) "Red days went over $limit, the dashed line" else "No day went over $limit, the dashed line",
+            Modifier.padding(bottom = 12.dp), 12, 500, palette.muted
+        )
+        val (day, most) = stats.byDay.maxBy { it.value }
+        val what = data.on(day).filter { it.isCounted }.maxBy { it.transaction.amount }.category.categoryName
+        val description = "Spending per day in ${data.period.label(data.today)}. ${stats.daysOver} days went over the daily budget of $limit"
+        DayChart(data.period, stats.byDay, description, daily, highestLabel = "${money.format(most)} $what", onTap = { opened = it }) {
+            if (stats.byDay.getValue(it) > daily) palette.overBar else palette.orange
+        }
+    }
+    opened?.let { day ->
+        val list = data.on(day).filter { it.isCounted }
+        Sheet(day.withWeekday(data.today), { opened = null }, sub = "${money.format(list.spent())} spent") { RowGroup(list.map { { TransactionRow(it) } }) }
+    }
+}
+
 private const val MAX_SHARE = 9.99f
 
 /** Categories with a limit, the one closest to it first. */
@@ -144,7 +186,7 @@ private fun Limits(data: AppData) {
                 val left = if (status.isOver) "${money.format(status.over)} over" else "${money.format(status.left)} left"
                 BarRow(category.categoryIconNumber, category.categoryName, left, if (status.isCloseToLimit) palette.close else palette.muted, 13, {
                     Bar(status.spentShare, 4.dp, if (status.isCloseToLimit) palette.close else palette.orange)
-                }) { nav.open(CategoryDetail(category.categoryId, data.period.key)) }
+                }) { nav.open(CategoryDetail(category.categoryId, data.period)) }
             }
         })
         if (paid.isNotEmpty()) Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

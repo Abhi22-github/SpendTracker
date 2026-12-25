@@ -59,35 +59,41 @@ data class Palette(
     val plusShadow: Color,
 ) {
     val orange = Color(0xFFE8961A)
-    val onOrange = Color(0xFF2A1800)
+    val onOrange = Color(0xFF1A1A1C)
     val delete = Color(0xFFB3261E)
     val heroOver = Color(0xFFFFB3A7)
     val heroOverBar = Color(0xFFF2705F)
+
+    /** Days in a chart that went over the budget. */
+    val overBar = if (isDark) heroOverBar else delete
+
+    /** Categories in a chart, in this order. The rest are [quietBar]. */
+    val chart = listOf(orange, Color(0xFF4D67B5), Color(0xFF2E9E83), Color(0xFF8A63E6), Color(0xFFD0609E))
 }
 
 private val lightPalette = Palette(
     isDark = false,
-    background = Color(0xFFF6F4F0), card = Color.White, track = Color(0xFFEAE6DE), line = Color(0xFFE8E3DA),
-    fieldLine = Color(0xFFDAD3C7), bar = Color(0xF0FFFFFF), barLine = Color(0xCCFFFFFF), text = Color(0xFF1F1B15),
-    muted = Color(0xFF69625A), soft = Color(0xFFFBE9CF), onSoft = Color(0xFF744300), quietBar = Color(0xFFF7DDB4),
-    income = Color(0xFF1B6B45), error = Color(0xFFB3261E), close = Color(0xFFB3401E), overDay = Color(0xFFF5BFB3),
-    deleteTile = Color(0xFFFFDAD6), onDeleteTile = Color(0xFF93000A), iconTile = Color(0xFFF3EFE8),
-    hero = Color(0xFF261E14), heroMuted = Color(0xFFCBBEAB), heroTrack = Color(0xFF4B3F2F),
-    switchOff = Color(0xFFCBC4B8), segment = Color.White, handle = Color(0xFFD8D0C2),
-    snackbar = Color(0xFF2B251C), onSnackbar = Color.White, snackbarAction = Color(0xFFFFC46B),
-    scrim = Color(0x7A161824), barShadow = Color(0x213C2A0E), plusShadow = Color(0x42BE730A),
+    background = Color(0xFFF6F6F7), card = Color.White, track = Color(0xFFE9E9EC), line = Color(0xFFE6E6E9),
+    fieldLine = Color(0xFFD6D6DB), bar = Color(0xF0FFFFFF), barLine = Color(0xCCFFFFFF), text = Color(0xFF1A1A1C),
+    muted = Color(0xFF626267), soft = Color(0xFFFFEED8), onSoft = Color(0xFF744300), quietBar = Color(0xFFD9D9DE),
+    income = Color(0xFF1B6B45), error = Color(0xFFB3261E), close = Color(0xFFB3401E), overDay = Color(0xFFF9C6C6),
+    deleteTile = Color(0xFFFFDAD6), onDeleteTile = Color(0xFF93000A), iconTile = Color(0xFFF2F2F4),
+    hero = Color(0xFF1D1D20), heroMuted = Color(0xFFB8B8BF), heroTrack = Color(0xFF434349),
+    switchOff = Color(0xFFC6C6CC), segment = Color.White, handle = Color(0xFFD1D1D6),
+    snackbar = Color(0xFF2A2A2D), onSnackbar = Color.White, snackbarAction = Color(0xFFFFC46B),
+    scrim = Color(0x7A101012), barShadow = Color(0x1F141418), plusShadow = Color(0x2E141418),
 )
 
 private val darkPalette = Palette(
     isDark = true,
-    background = Color(0xFF12100D), card = Color(0xFF1D1A16), track = Color(0xFF2F2A23), line = Color(0xFF2D2822),
-    fieldLine = Color(0xFF3D372F), bar = Color(0xF024201A), barLine = Color(0xFF38322A), text = Color(0xFFF0EBE3),
-    muted = Color(0xFFA79F93), soft = Color(0xFF3D2C14), onSoft = Color(0xFFF9D49C), quietBar = Color(0xFF5A4526),
-    income = Color(0xFF86D8A8), error = Color(0xFFFFB4AB), close = Color(0xFFFF9B7A), overDay = Color(0xFF7A3B30),
-    deleteTile = Color(0xFF5C201C), onDeleteTile = Color(0xFFFFB4AB), iconTile = Color(0xFF2B2620),
-    hero = Color(0xFF2B2318), heroMuted = Color(0xFFC6B8A3), heroTrack = Color(0xFF4B3F2F),
-    switchOff = Color(0xFF4A443A), segment = Color(0xFF3B352C), handle = Color(0xFF4A443A),
-    snackbar = Color(0xFFF1ECE4), onSnackbar = Color(0xFF1F1A13), snackbarAction = Color(0xFF8A4B00),
+    background = Color(0xFF111113), card = Color(0xFF1C1C1F), track = Color(0xFF2D2D31), line = Color(0xFF2B2B2F),
+    fieldLine = Color(0xFF3B3B40), bar = Color(0xF0202023), barLine = Color(0xFF343438), text = Color(0xFFEFEFF1),
+    muted = Color(0xFFA2A2A9), soft = Color(0xFF3D2C14), onSoft = Color(0xFFF9D49C), quietBar = Color(0xFF4A4A50),
+    income = Color(0xFF86D8A8), error = Color(0xFFFFB4AB), close = Color(0xFFFF9B7A), overDay = Color(0xFF7A3636),
+    deleteTile = Color(0xFF5C201C), onDeleteTile = Color(0xFFFFB4AB), iconTile = Color(0xFF28282C),
+    hero = Color(0xFF242428), heroMuted = Color(0xFFB4B4BB), heroTrack = Color(0xFF434349),
+    switchOff = Color(0xFF4A4A50), segment = Color(0xFF3D3D42), handle = Color(0xFF4A4A50),
+    snackbar = Color(0xFFF2F2F4), onSnackbar = Color(0xFF1A1A1C), snackbarAction = Color(0xFF8A4B00),
     scrim = Color(0x9E000000), barShadow = Color(0x73000000), plusShadow = Color(0x66000000),
 )
 

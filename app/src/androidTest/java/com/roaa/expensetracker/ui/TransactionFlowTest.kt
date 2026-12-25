@@ -2,6 +2,7 @@ package com.roaa.expensetracker.ui
 
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import com.roaa.expensetracker.redesign.data.day
 import com.roaa.expensetracker.redesign.ui.shortName
 import dagger.hilt.android.testing.HiltAndroidTest
 import java.time.YearMonth
@@ -23,11 +24,9 @@ class TransactionFlowTest : AppTest() {
         see("Enter an amount")
         keys("250.50")
         click(hasText("Choose a category"))
-        see("Find a category")
         click("Groceries")
-        click("Note")
         type(0, "Milk")
-        click("Done")
+        see("Your choice, remembered for next time")
         click("Save ₹250.50")
         see("₹250.50 saved in Groceries")
         see("Milk")
@@ -43,6 +42,7 @@ class TransactionFlowTest : AppTest() {
         launch()
         clickIcon("Add transaction")
         keys("90")
+        click("Choose a category")
         click("Bills")
         click("Cash")
         click("HDFC")
@@ -50,6 +50,10 @@ class TransactionFlowTest : AppTest() {
         assertEquals("910", runBlocking { db.bankAccountsDao().getSingleBankAccount(2).first().currentAmount.toPlainString() })
         click("Undo")
         until { stored().isEmpty() }
+        // Everything is still filled in
+        see("Save ₹90")
+        see("Bills")
+        see("HDFC")
         assertEquals("1000", runBlocking { db.bankAccountsDao().getSingleBankAccount(2).first().currentAmount.toPlainString() })
     }
 
@@ -106,16 +110,17 @@ class TransactionFlowTest : AppTest() {
         clickIcon("Add transaction")
         click("Income")
         keys("5000")
-        click("More")
+        click("Choose a category")
         click("Salary")
         see("HDFC")
         click("Today")
-        click("Choose")
+        click("Yesterday")
         click("Save ₹5,000")
         see("+₹5,000")
         with(stored().single()) {
             assertEquals("Income", transaction.type)
             assertEquals("HDFC", BankAccount.bankName)
+            assertEquals(today.minusDays(1), day)
         }
     }
 

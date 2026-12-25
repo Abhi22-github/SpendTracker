@@ -2,7 +2,7 @@ package com.roaa.expensetracker.ui
 
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import com.roaa.expensetracker.redesign.data.FILL_USUAL_CATEGORY
+import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.redesign.system.Notifier
 import com.roaa.expensetracker.utilities.preferenceManger.IS_ONBOARDING_COMPLETED
 import com.roaa.expensetracker.utilities.preferenceManger.THEME_MODE
@@ -70,11 +70,14 @@ class OtherScreensTest : AppTest() {
         seed(1, "40", "Lunch", categoryId = 5)
         launch()
         clickIcon("Settings")
-        click(isToggleable() and hasText("Fill in a usual category"))
-        until { runBlocking { prefs.getBooleanValue(FILL_USUAL_CATEGORY).first() } }
+        click(isToggleable() and hasText("Suggest a category"))
+        until { runBlocking { !prefs.getBooleanValue(SUGGEST_CATEGORY, default = true).first() } }
         clickIcon("Back")
         clickIcon("Add transaction")
         keys("30")
+        // Without suggestions the note changes nothing
+        type(0, "Taxi")
+        see("Your usual")
         click("Save ₹30")
         see("₹30 saved in Food & Drinks")
     }
@@ -103,6 +106,24 @@ class OtherScreensTest : AppTest() {
         see("Everything else came to ₹200.")
         click(hasText("Health"))
         see("Doctor")
+    }
+
+    @Test
+    fun statsAreInInsights() {
+        seedBudget("31000")
+        repeat(4) { seed(it + 1L, "100", "Tea $it", categoryId = 5) }
+        seed(5, "400", "Flat", categoryId = 8)
+        seed(6, "1000", "Pay", type = "Income", categoryId = 16)
+        launch()
+        click("Insights")
+        click("Stats")
+        see("50% goes to rent, EMI and bills")
+        see("₹200, 20% of your income")
+        click("Biggest expense")
+        see("Leave out of budget")
+        clickIcon("Back")
+        click("Days within budget")
+        see("Within daily budget")
     }
 
     @Test

@@ -221,7 +221,7 @@ private fun BillSheet(data: AppData, model: AppModel, old: Bill?, onClose: () ->
     when (picking) {
         BillPick.Due -> DateDialog(bill.due, close, from = data.today) { bill = bill.copy(nextDue = it.toLong(), anchorDay = it.dayOfMonth) }
         BillPick.Category -> CategorySheet(data, bill.type, category.categoryId, close, null) { bill = bill.copy(categoryId = it.categoryId) }
-        BillPick.Account -> AccountSheet(data, bill.bankAccountId, close, "Account") { bill = bill.copy(bankAccountId = it) }
+        BillPick.Account -> AccountSheet(data, bill.bankAccountId, close) { bill = bill.copy(bankAccountId = it) }
         null -> Unit
     }
 }
