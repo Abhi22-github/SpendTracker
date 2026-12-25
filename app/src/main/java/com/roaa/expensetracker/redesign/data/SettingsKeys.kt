@@ -11,3 +11,6 @@ val FILL_USUAL_CATEGORY = booleanPreferencesKey("fill_usual_category")
 val GOALS_EXPLAINED = booleanPreferencesKey("goals_explained")
 val OLD_BUDGET_CONVERTED = booleanPreferencesKey("old_budget_converted")
 val LAST_BACKUP = longPreferencesKey("last_backup")
+
+/** Whether Insights was last left on its calendar. */
+val INSIGHTS_CALENDAR = booleanPreferencesKey("insights_calendar")

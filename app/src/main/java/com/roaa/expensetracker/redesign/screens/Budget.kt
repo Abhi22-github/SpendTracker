@@ -1,12 +1,10 @@
 package com.roaa.expensetracker.redesign.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,26 +16,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.redesign.Bills
@@ -49,10 +39,15 @@ import com.roaa.expensetracker.redesign.data.AppData
 import com.roaa.expensetracker.redesign.data.day
 import com.roaa.expensetracker.redesign.logic.BudgetStatus
 import com.roaa.expensetracker.redesign.ui.Bar
+import com.roaa.expensetracker.redesign.ui.BarRow
 import com.roaa.expensetracker.redesign.ui.EmptyState
-import com.roaa.expensetracker.redesign.ui.IconTile
+import com.roaa.expensetracker.redesign.ui.Lucide
+import com.roaa.expensetracker.redesign.ui.Panel
 import com.roaa.expensetracker.redesign.ui.RoundButton
+import com.roaa.expensetracker.redesign.ui.RowGroup
+import com.roaa.expensetracker.redesign.ui.Section
 import com.roaa.expensetracker.redesign.ui.SectionTitle
+import com.roaa.expensetracker.redesign.ui.SettingRow
 import com.roaa.expensetracker.redesign.ui.SidePadding
 import com.roaa.expensetracker.redesign.ui.TabHeader
 import com.roaa.expensetracker.redesign.ui.Txt
@@ -68,59 +63,53 @@ import kotlin.math.roundToInt
 fun BudgetTab(data: AppData) {
     val nav = LocalNav.current
     val status = data.status()
-    if (status.budget == null) return Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = SidePadding).padding(top = 12.dp)) {
+    if (status.budget == null) return Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = SidePadding).padding(top = 16.dp)) {
         TabHeader("Budget")
         EmptyState(
-            Icons.Outlined.AccountBalanceWallet, "No budget yet", "Set one number for the month and Home shows what you can still spend.",
+            Lucide.Wallet, "No budget yet", "Set one number for the month and Home shows what you can still spend.",
             "Set a budget", Modifier.weight(1f).padding(bottom = tabBottomPadding)
         ) { nav.open(EditBudget) }
     }
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
-            .padding(start = SidePadding, end = SidePadding, top = 12.dp, bottom = tabBottomPadding),
-        Arrangement.spacedBy(20.dp)
+            .padding(start = SidePadding, end = SidePadding, top = 16.dp, bottom = tabBottomPadding),
+        Arrangement.spacedBy(12.dp)
     ) {
-        TabHeader("Budget") { RoundButton(Icons.Filled.Edit, "Edit budget") { nav.open(EditBudget) } }
+        TabHeader("Budget") { RoundButton(Lucide.Pencil, "Edit budget") { nav.open(EditBudget) } }
         Overview(status, status.budget)
-        Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-            val month = data.billsPeriod
-            val due = data.dueIn(month, EXPENSE)
-            LinkCard(
-                Icons.Filled.Autorenew, "Bills",
-                if (data.bills.isEmpty()) "None added yet" else "${money.format(due)} due in ${month.label(data.today)}", Modifier.weight(1f)
-            ) { nav.open(Bills) }
-            LinkCard(
-                Icons.Filled.Flag, "Goals",
-                if (data.goals.isEmpty()) "None added yet"
-                else "${money.format(data.goals.sumOf { data.savedFor(it.id) })} saved in ${data.goals.size}", Modifier.weight(1f)
-            ) { nav.open(Goals) }
-        }
+        val month = data.billsPeriod
+        val bills = if (data.bills.isEmpty()) "None yet" else "${money.format(data.dueIn(month, EXPENSE))} in ${month.label(data.today)}"
+        val goals = if (data.goals.isEmpty()) "None yet" else "${money.format(data.goals.sumOf { data.savedFor(it.id) })} saved"
+        RowGroup(listOf(
+            { SettingRow(Lucide.Repeat, "Bills", value = bills) { nav.open(Bills) } },
+            { SettingRow(Lucide.Flag, "Goals", value = goals) { nav.open(Goals) } },
+        ))
         Limits(data)
     }
 }
 
 @Composable
-private fun Overview(status: BudgetStatus, budget: BigDecimal) = Column {
+private fun Overview(status: BudgetStatus, budget: BigDecimal) = Panel {
     SectionTitle(
         when {
             status.isOver -> "You are over budget"
             status.isOnTrack -> "You are on track"
             else -> "You are spending faster than planned"
-        }, size = 28
+        }
     )
     val spent = (status.spentShare.coerceAtMost(MAX_SHARE) * 100).roundToInt()
     val gone = (status.goneShare * 100).roundToInt()
-    Txt("$spent% spent with $gone% of ${status.period.label(status.today)} gone", Modifier.padding(top = 4.dp, bottom = 16.dp), color = palette.muted)
+    Txt("$spent% spent with $gone% of ${status.period.label(status.today)} gone", Modifier.padding(bottom = 12.dp), 13, 500, palette.muted)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val today = maxWidth * status.goneShare
         Column {
-            Box(Modifier.height(30.dp), Alignment.CenterStart) {
-                Bar(status.spentShare, 20.dp, if (status.isOver) palette.close else palette.orange)
-                Box(Modifier.offset(x = (today - 1.5.dp).coerceIn(0.dp, this@BoxWithConstraints.maxWidth - 3.dp)).width(3.dp).fillMaxHeight().background(palette.text, RoundedCornerShape(2.dp)))
+            Box(Modifier.height(16.dp), Alignment.CenterStart) {
+                Bar(status.spentShare, color = if (status.isOver) palette.close else palette.orange)
+                Box(Modifier.offset(x = (today - 1.dp).coerceIn(0.dp, this@BoxWithConstraints.maxWidth - 2.dp)).width(2.dp).fillMaxHeight().background(palette.text, CircleShape))
             }
-            Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 var start by remember { mutableIntStateOf(0) }
-                Txt("${money.format(status.spent)} spent", Modifier.onSizeChanged { start = it.width }, 14, 700)
+                Txt("${money.format(status.spent)} spent", Modifier.onSizeChanged { start = it.width }, 12, 500, palette.muted)
                 Box(Modifier.weight(1f)) {
                     // Under its mark, but always between the two amounts, and left out where there is no space for it
                     if (status.goneShare in 0.4f..0.95f) Txt("Today", Modifier.layout { measurable, limits ->
@@ -130,27 +119,15 @@ private fun Overview(status: BudgetStatus, budget: BigDecimal) = Column {
                         layout(limits.maxWidth, label.height) {
                             if (last >= gap) label.place((today.roundToPx() - start - label.width / 2).coerceIn(gap, last), 0)
                         }
-                    }, 12, 700, maxLines = 1)
+                    }, 12, 500, maxLines = 1)
                 }
-                Txt(money.format(budget), size = 14, color = palette.muted)
+                Txt(money.format(budget), size = 12, weight = 500, color = palette.muted)
             }
         }
     }
 }
 
 private const val MAX_SHARE = 9.99f
-
-@Composable
-private fun LinkCard(icon: ImageVector, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) = Column(
-    modifier.fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(palette.card).clickable(onClick = onClick).padding(14.dp),
-    Arrangement.spacedBy(8.dp)
-) {
-    Icon(icon, null, Modifier.size(24.dp), palette.orange)
-    Column {
-        Txt(title, weight = 700)
-        Txt(sub, size = 12, color = palette.muted)
-    }
-}
 
 /** Categories with a limit, the one closest to it first. */
 @Composable
@@ -161,29 +138,19 @@ private fun Limits(data: AppData) {
     val paid = all.filter { (category, status) -> isPaidOnce(data, category, status) }
     val open = (all - paid.toSet()).sortedByDescending { it.second.spentShare }
     if (all.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SectionTitle("By category")
-        open.forEach { (category, status) ->
-            val color = if (status.isCloseToLimit) palette.close else palette.orange
-            Row(
-                Modifier.fillMaxWidth().clickable { nav.open(CategoryDetail(category.categoryId, data.period.key)) },
-                Arrangement.spacedBy(12.dp), Alignment.CenterVertically
-            ) {
-                IconTile(category.categoryIconNumber, 40.dp)
-                Column(Modifier.weight(1f)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Txt(category.categoryName, Modifier.weight(1f), 14, 700, maxLines = 1)
-                        val text = if (status.isOver) "${money.format(status.over)} over" else "${money.format(status.left)} left"
-                        Txt(text, size = 14, weight = 700, color = if (status.isCloseToLimit) palette.close else palette.muted)
-                    }
-                    Bar(status.spentShare, 8.dp, color, modifier = Modifier.padding(top = 6.dp))
-                }
+    Section("By category") {
+        if (open.isNotEmpty()) RowGroup(open.map { (category, status) ->
+            {
+                val left = if (status.isOver) "${money.format(status.over)} over" else "${money.format(status.left)} left"
+                BarRow(category.categoryIconNumber, category.categoryName, left, if (status.isCloseToLimit) palette.close else palette.muted, 13, {
+                    Bar(status.spentShare, 4.dp, if (status.isCloseToLimit) palette.close else palette.orange)
+                }) { nav.open(CategoryDetail(category.categoryId, data.period.key)) }
             }
-        }
-        if (paid.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Check, null, Modifier.size(20.dp), palette.muted)
+        })
+        if (paid.isNotEmpty()) Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Lucide.Check, null, Modifier.size(20.dp), palette.muted)
             val names = paid.joinToString(" and ") { it.first.categoryName }
-            Txt("$names ${if (paid.size == 1) "is" else "are"} paid for ${data.period.label(data.today)}", size = 14, color = palette.muted)
+            Txt("$names ${if (paid.size == 1) "is" else "are"} paid for ${data.period.label(data.today)}", size = 13, weight = 500, color = palette.muted)
         }
     }
 }

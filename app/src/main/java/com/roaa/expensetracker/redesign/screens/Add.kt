@@ -1,7 +1,6 @@
 package com.roaa.expensetracker.redesign.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,18 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,15 +43,19 @@ import com.roaa.expensetracker.redesign.ui.AccountSheet
 import com.roaa.expensetracker.redesign.ui.Amount
 import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.CategorySheet
+import com.roaa.expensetracker.redesign.ui.Chip
 import com.roaa.expensetracker.redesign.ui.ChoiceTile
 import com.roaa.expensetracker.redesign.ui.DateDialog
+import com.roaa.expensetracker.redesign.ui.FieldShape
 import com.roaa.expensetracker.redesign.ui.Keypad
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.RoundButton
 import com.roaa.expensetracker.redesign.ui.Segments
 import com.roaa.expensetracker.redesign.ui.SidePadding
 import com.roaa.expensetracker.redesign.ui.TextSheet
 import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.bottomGap
+import com.roaa.expensetracker.redesign.ui.choice
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
 import com.roaa.expensetracker.redesign.ui.relative
@@ -105,37 +100,37 @@ fun AddScreen(data: AppData, model: AppModel, route: Add) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(palette.background)) {
-        val keyHeight = if (maxHeight < 740.dp) 48.dp else 64.dp
+        val keyHeight = if (maxHeight < 740.dp) 48.dp else 56.dp
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = SidePadding).padding(top = 12.dp, bottom = bottomGap),
+            Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = SidePadding).padding(top = 16.dp, bottom = bottomGap),
             Arrangement.spacedBy(16.dp)
         ) {
             Box(Modifier.fillMaxWidth()) {
-                RoundButton(Icons.Filled.Close, "Close", Modifier.align(Alignment.CenterStart)) { nav.back() }
+                RoundButton(Lucide.Close, "Close", Modifier.align(Alignment.CenterStart).offset(x = (-12).dp)) { nav.back() }
                 Segments(
                     listOf(EXPENSE to "Expense", INCOME to "Income"), type, Modifier.align(Alignment.Center).widthIn(max = 220.dp)
                 ) { type = it }
             }
             Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
-                Amount(money.typed(typed), Modifier.semantics { heading() }, 72)
+                Amount(money.typed(typed), Modifier.semantics { heading() }, 34)
                 Txt(note.ifBlank { category?.categoryName ?: "Choose a category" }, color = palette.muted, maxLines = 1)
             }
             // The chosen category stays visible even when it is not one of the usual ones
             val shown = if (category == null || category in usual) usual else listOf(category) + usual.dropLast(1)
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
                 shown.forEach {
                     Box(Modifier.weight(1f), Alignment.TopCenter) {
-                        ChoiceTile(it.categoryIconNumber, 56.dp, it == category, it.categoryName) { categoryId = it.categoryId }
+                        ChoiceTile(it.categoryIconNumber, it == category, it.categoryName, isCard = true) { categoryId = it.categoryId }
                     }
                 }
                 Box(Modifier.weight(1f), Alignment.TopCenter) { MoreTile { picking = Picking.Category } }
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                Chip(Icons.Outlined.DateRange, day.toLocalDate().relative(data.today)) { picking = Picking.Date }
-                Chip(Icons.Filled.CreditCard, account?.bankName ?: "Account", Modifier.weight(1f, fill = false)) { picking = Picking.Account }
-                Chip(Icons.Filled.Edit, "Note") { picking = Picking.Note }
+                Chip(day.toLocalDate().relative(data.today), start = Lucide.CalendarDays) { picking = Picking.Date }
+                Chip(account?.bankName ?: "Account", Modifier.weight(1f, fill = false), Lucide.Card) { picking = Picking.Account }
+                Chip("Note", start = Lucide.Pencil) { picking = Picking.Note }
             }
-            Keypad(keyHeight, hasDot = true) { typed = pressKey(typed, it) }
+            Keypad(hasDot = true, keyHeight) { typed = pressKey(typed, it) }
             val label = if (amount == null) "Enter an amount" else if (category == null) "Choose a category" else "Save ${money.format(amount)}"
             BigButton(label, Modifier.fillMaxWidth(), enabled = amount != null) {
                 if (amount == null) return@BigButton
@@ -181,21 +176,8 @@ private const val USUAL_COUNT = 4
 
 @Composable
 private fun MoreTile(onClick: () -> Unit) = Column(
-    Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(4.dp),
-    Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally
+    Modifier.clip(FieldShape).clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally
 ) {
-    Box(Modifier.padding(4.dp).size(56.dp).background(palette.card, RoundedCornerShape(34)), Alignment.Center) {
-        Icon(Icons.Outlined.Category, null, Modifier.size(24.dp), palette.muted)
-    }
-    Txt("More", size = 12)
-}
-
-@Composable
-private fun Chip(icon: ImageVector, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) = Row(
-    modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, palette.line, RoundedCornerShape(22.dp))
-        .clickable(role = Role.Button, onClick = onClick).padding(start = 12.dp, end = 16.dp),
-    Arrangement.spacedBy(8.dp), Alignment.CenterVertically
-) {
-    Icon(icon, null, Modifier.size(20.dp), palette.muted)
-    Txt(text, size = 14, maxLines = 1)
+    Box(Modifier.size(56.dp).choice(false, FieldShape, line = palette.line), Alignment.Center) { Icon(Lucide.Shapes, null, Modifier.size(24.dp), palette.muted) }
+    Txt("More", size = 12, weight = 500)
 }

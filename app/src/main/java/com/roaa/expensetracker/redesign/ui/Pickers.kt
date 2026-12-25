@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.redesign.data.AppData
@@ -47,11 +48,11 @@ fun CategorySheet(
     bottom = onNew?.let { { BigButton("New category", Modifier.fillMaxWidth(), ButtonKind.Second) { onDismiss(); it() } } }
 ) {
     var search by remember { mutableStateOf("") }
-    Field("Search", search, "Find a category") { search = it }
+    Field("Search", search, "Find a category", showLabel = false) { search = it }
     val list = data.categories.filter { it.categoryType == type && it.categoryName.contains(search.trim(), ignoreCase = true) }
-    if (list.isEmpty()) Txt("No category called “${search.trim()}”", color = palette.muted)
+    if (list.isEmpty()) Txt("No category called “${search.trim()}”", weight = 500, color = palette.muted)
     TileGrid(list, if (LocalDensity.current.fontScale > LARGE_FONT) 3 else 4) {
-        ChoiceTile(it.categoryIconNumber, 60.dp, it.categoryId == selected, it.categoryName) { onPick(it); onDismiss() }
+        ChoiceTile(it.categoryIconNumber, it.categoryId == selected, it.categoryName) { onPick(it); onDismiss() }
     }
 }
 
@@ -59,7 +60,7 @@ private const val LARGE_FONT = 1.3f
 
 /** Lays [items] out in equal columns. */
 @Composable
-fun <T> TileGrid(items: List<T>, columns: Int, item: @Composable (T) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun <T> TileGrid(items: List<T>, columns: Int, gap: Dp = 16.dp, item: @Composable (T) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(gap)) {
     items.chunked(columns).forEach { row ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
             row.forEach { Box(Modifier.weight(1f), Alignment.TopCenter) { item(it) } }
@@ -86,8 +87,8 @@ fun AmountSheet(
         val label = if (amount == null && emptyButton != null) emptyButton else button
         BigButton(label, Modifier.fillMaxWidth(), enabled = amount != null || emptyButton != null) { onDone(amount); onDismiss() }
     }) {
-        Amount(money.typed(text), Modifier.align(Alignment.CenterHorizontally), 56)
-        Keypad(56.dp, hasDot = true) {
+        Amount(money.typed(text), Modifier.align(Alignment.CenterHorizontally), 34)
+        Keypad(hasDot = true) {
             text = pressKey(if (isFirst && it.isDigit()) "" else text, it)
             isFirst = false
         }
@@ -125,7 +126,7 @@ fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, from: LocalDate? = nul
     DatePickerDialog(
         onDismiss,
         confirmButton = {
-            SmallButton("Choose", Modifier.padding(end = 12.dp, bottom = 8.dp), enabled = state.selectedDateMillis != null) {
+            SmallButton("Choose", Modifier.padding(end = 12.dp, bottom = 8.dp), ButtonKind.Main, enabled = state.selectedDateMillis != null) {
                 state.selectedDateMillis?.let { onPick(it.toUtcDate()) }
                 onDismiss()
             }

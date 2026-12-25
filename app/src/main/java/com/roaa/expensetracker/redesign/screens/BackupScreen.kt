@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,8 +31,9 @@ import com.roaa.expensetracker.redesign.data.toDateTime
 import com.roaa.expensetracker.redesign.system.Backup.Companion.MIN_PASSWORD
 import com.roaa.expensetracker.redesign.system.RestoreResult
 import com.roaa.expensetracker.redesign.ui.BigButton
+import com.roaa.expensetracker.redesign.ui.CircleIcon
 import com.roaa.expensetracker.redesign.ui.Field
-import com.roaa.expensetracker.redesign.ui.FlowerIcon
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.Panel
 import com.roaa.expensetracker.redesign.ui.RowGroup
 import com.roaa.expensetracker.redesign.ui.SettingRow
@@ -81,12 +78,12 @@ fun BackupScreen(data: AppData, model: AppModel) {
             if (password.isEmpty()) { startsAfterPassword = true; isAskingPassword = true } else save()
         }
     }) {
-        Panel(radius = 32.dp, padding = 24.dp) {
-            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-                FlowerIcon(Icons.Filled.Backup, 88.dp, 38.dp)
+        Panel {
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                CircleIcon(Lucide.CloudUpload)
                 val last = data.settings.lastBackup
                 val title = if (last == 0L) "Your expenses are only on this phone" else "Last backed up ${last.toDateTime().toLocalDate().relative(data.today).lowercase()}"
-                Txt(title, Modifier.padding(top = 12.dp).semantics { heading() }, 20, 700, align = TextAlign.Center)
+                Txt(title, Modifier.padding(top = 8.dp).semantics { heading() }, 20, align = TextAlign.Center)
                 Txt(
                     "Save a backup file to Google Drive or another safe place, so you can get them back on a new phone.",
                     weight = 500, color = palette.muted, align = TextAlign.Center
@@ -95,13 +92,13 @@ fun BackupScreen(data: AppData, model: AppModel) {
         }
         RowGroup(listOf(
             {
-                SettingRow(Icons.Filled.Lock, "Backup password", value = if (password.isEmpty()) "Not set" else "Set") {
+                SettingRow(Lucide.Lock, "Backup password", value = if (password.isEmpty()) "Not set" else "Set") {
                     startsAfterPassword = false; isAskingPassword = true
                 }
             },
-            { SettingRow(Icons.Filled.Download, "Restore a backup", onClick = restore) },
+            { SettingRow(Lucide.Download, "Restore a backup", onClick = restore) },
         ))
-        Txt("Bank messages and receipt photos are never part of the backup.", Modifier.padding(horizontal = 4.dp), 14, 500, palette.muted)
+        Txt("Bank messages and receipt photos are never part of the backup.", Modifier.padding(horizontal = 4.dp), 13, 500, palette.muted)
     }
     if (isAskingPassword) NewPasswordSheet({ isAskingPassword = false }) {
         model.backupPassword.value = it
@@ -114,10 +111,9 @@ fun BackupScreen(data: AppData, model: AppModel) {
 private fun NewPasswordSheet(onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var first by remember { mutableStateOf("") }
     var second by remember { mutableStateOf("") }
-    Sheet("Backup password", onDismiss, 16.dp, bottom = {
+    Sheet("Backup password", onDismiss, "The backup only opens with this password. Nobody can recover it, so write it down.", bottom = {
         BigButton("Use this password", Modifier.fillMaxWidth(), enabled = first.length >= MIN_PASSWORD && first == second) { onDone(first); onDismiss() }
     }) {
-        Txt("The backup only opens with this password. Nobody can recover it, so write it down.", size = 14, weight = 500, color = palette.muted)
         PasswordField("Password", first, "At least $MIN_PASSWORD characters") { first = it }
         PasswordField("Type it again", second, "Same password", if (second.length >= first.length && second != first) "They do not match" else null) { second = it }
     }
@@ -138,7 +134,7 @@ fun rememberRestore(model: AppModel, onDone: () -> Unit): () -> Unit {
         var password by remember(uri) { mutableStateOf("") }
         var problem by remember(uri) { mutableStateOf<String?>(null) }
         var isBusy by remember(uri) { mutableStateOf(false) }
-        Sheet("Restore a backup", { if (!isBusy) file = null }, 16.dp, bottom = {
+        Sheet("Restore a backup", { if (!isBusy) file = null }, "This replaces everything that is in the app now.", bottom = {
             BigButton(if (isBusy) "Restoring…" else "Replace and restore", Modifier.fillMaxWidth(), enabled = !isBusy && password.isNotEmpty()) {
                 isBusy = true
                 model.launch {
@@ -158,7 +154,6 @@ fun rememberRestore(model: AppModel, onDone: () -> Unit): () -> Unit {
                 }
             }
         }) {
-            Txt("This replaces everything that is in the app now.", size = 14, weight = 500, color = palette.muted)
             PasswordField("Backup password", password, "The one you chose", problem) { password = it; problem = null }
         }
     }

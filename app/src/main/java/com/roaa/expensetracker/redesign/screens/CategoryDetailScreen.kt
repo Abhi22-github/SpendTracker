@@ -2,13 +2,10 @@ package com.roaa.expensetracker.redesign.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -32,12 +29,13 @@ import com.roaa.expensetracker.redesign.data.spent
 import com.roaa.expensetracker.redesign.logic.Period
 import com.roaa.expensetracker.redesign.ui.Amount
 import com.roaa.expensetracker.redesign.ui.Bar
-import com.roaa.expensetracker.redesign.ui.Manrope
+import com.roaa.expensetracker.redesign.ui.GoogleSans
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.Panel
 import com.roaa.expensetracker.redesign.ui.RoundButton
 import com.roaa.expensetracker.redesign.ui.SectionTitle
 import com.roaa.expensetracker.redesign.ui.SubScreen
-import com.roaa.expensetracker.redesign.ui.TransactionRow
+import com.roaa.expensetracker.redesign.ui.TransactionGroup
 import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.dayMonthLong
 import com.roaa.expensetracker.redesign.ui.label
@@ -62,10 +60,10 @@ fun CategoryDetailScreen(data: AppData, route: CategoryDetail) {
     val list = data.inPeriod(period).filter { it.category.categoryId == route.id }
     val name = period.label(data.today)
     val isExpense = category.categoryType == EXPENSE
-    SubScreen(category.categoryName, nav::back, actions = {
-        RoundButton(Icons.Filled.Edit, "Edit category") { nav.open(EditCategory(category.categoryId, category.categoryType)) }
+    SubScreen(category.categoryName, nav::back, spacing = 12.dp, actions = {
+        RoundButton(Lucide.Pencil, "Edit category") { nav.open(EditCategory(category.categoryId, category.categoryType)) }
     }) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Panel {
             val isPast = status.daysLeft == 0
             val (title, amount) = when {
                 !isExpense -> "Received in $name" to list.sumOf { it.transaction.amount }
@@ -73,31 +71,34 @@ fun CategoryDetailScreen(data: AppData, route: CategoryDetail) {
                 status.isOver -> "Over the limit by" to status.over
                 else -> (if (isPast) "Left at the end of $name" else "You can still spend") to status.left
             }
-            Txt(title, color = palette.muted)
-            Amount(money.format(amount), size = 56, color = if (status.isOver) palette.close else palette.text)
+            Txt(title, size = 13, weight = 500, color = palette.muted)
+            Amount(money.format(amount), size = 34, color = if (status.isOver) palette.close else palette.text)
             if (status.budget != null && !status.isOver && status.perDay != null) Txt(
                 if (status.daysLeft == 1) "${money.format(status.perDay)} for today, the last day"
-                else "About ${money.format(status.perDay)} a day, today included"
+                else "About ${money.format(status.perDay)} a day, today included", size = 13, weight = 500, color = palette.muted
             )
-        }
-        if (status.budget != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Bar(status.spentShare, 14.dp, if (status.isCloseToLimit) palette.close else palette.orange)
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Txt("${money.format(status.spent)} spent", size = 14, weight = 700)
-                Txt("${money.format(status.budget)} limit", size = 14, color = palette.muted)
+            if (status.budget != null) {
+                Bar(
+                    status.spentShare, color = if (status.isCloseToLimit) palette.close else palette.orange,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                )
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                    Txt("${money.format(status.spent)} spent", size = 12, weight = 500, color = palette.muted)
+                    Txt("of ${money.format(status.budget)}", size = 12, weight = 500, color = palette.muted)
+                }
             }
         }
         val byDay = list.filter { it.isCounted }.groupBy { it.day }.mapValues { it.value.spent() }
         if (byDay.isNotEmpty()) Panel {
-            SectionTitle("When you spent it", size = 14)
+            SectionTitle("When you spent it", size = 15)
             DayChart(category.categoryName, period, byDay)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val kind = if (isExpense) "expense" else "entry"
-            val many = if (isExpense) "expenses" else "entries"
-            SectionTitle(if (list.isEmpty()) "Nothing in $name yet" else "${list.size} ${if (list.size == 1) kind else many}")
-            list.forEach { TransactionRow(it, it.day.relative(data.today), 44.dp) }
-        }
+        val kind = if (isExpense) "expense" else "entry"
+        val many = if (isExpense) "expenses" else "entries"
+        TransactionGroup(
+            if (list.isEmpty()) "Nothing in $name yet" else "${list.size} ${if (list.size == 1) kind else many}",
+            if (list.isEmpty()) null else money.format(list.sumOf { it.transaction.amount }), list
+        ) { it.day.relative(data.today) }
     }
 }
 
@@ -109,8 +110,8 @@ private fun DayChart(name: String, period: Period, byDay: Map<LocalDate, BigDeci
     val highest = byDay.maxBy { it.value }
     val step = niceStep(highest.value.toFloat() / LINES)
     val top = step * LINES
-    val small = TextStyle(color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight(600), fontFamily = Manrope)
-    val (bar, line, strong) = Triple(palette.orange, palette.line, small.copy(color = palette.text))
+    val small = TextStyle(color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight(500), fontFamily = GoogleSans)
+    val (bar, line, strong) = Triple(palette.orange, palette.line, small.copy(color = palette.text, fontWeight = FontWeight(600)))
     val description = "$name by day in ${period.label(highest.key)}. Highest is ${money.format(highest.value)} on ${highest.key.dayMonthLong}"
     Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).height(170.dp).semantics { contentDescription = description }) {
         val labels = (0..LINES).map { measurer.measure(compact(step * it), small) }

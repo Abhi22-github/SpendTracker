@@ -135,6 +135,7 @@ class TransactionFlowTest : AppTest() {
         see("Taxi")
         see("+₹700")
         gone("Old tea")
+        click("Insights")
         click("Calendar")
         clickIcon("Choose month")
         if (before.year < today.year) clickIcon("Previous year")

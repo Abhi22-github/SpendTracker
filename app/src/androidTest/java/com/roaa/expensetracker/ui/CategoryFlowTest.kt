@@ -29,7 +29,7 @@ class CategoryFlowTest : AppTest() {
     fun addCategoryWithLimit() {
         launch()
         openSettings("Categories")
-        click("New")
+        click("New category")
         type(0, "Bills")
         see("This name is already used")
         type(0, "Hobby")

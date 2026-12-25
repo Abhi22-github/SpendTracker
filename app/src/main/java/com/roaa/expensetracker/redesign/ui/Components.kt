@@ -1,8 +1,7 @@
 package com.roaa.expensetracker.redesign.ui
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,18 +16,19 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -39,35 +39,37 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
@@ -75,38 +77,49 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.roaa.expensetracker.R
+import androidx.compose.ui.window.DialogProperties
 import com.roaa.expensetracker.composable.utils.IconState
 import com.roaa.expensetracker.redesign.logic.KEY_DELETE
 import com.roaa.expensetracker.redesign.logic.Money
+import kotlinx.coroutines.launch
 
 val LocalMoney = staticCompositionLocalOf { Money("INR", "₹", "IN") }
 val money: Money @Composable get() = LocalMoney.current
 
 val SidePadding = 16.dp
-val BarHeight = 68.dp
+val BarHeight = 64.dp
+val CardShape = RoundedCornerShape(24.dp)
+val FieldShape = RoundedCornerShape(16.dp)
 
-/** Space below the lowest element: 20dp, or a little more than a tall navigation bar. */
-val bottomGap: Dp
-    @Composable get() = (WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp).coerceAtLeast(20.dp)
+private val navigationBar: Dp @Composable get() = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+/** Space below the lowest element: 24dp, or a little more than a tall navigation bar. */
+val bottomGap: Dp @Composable get() = (navigationBar + 8.dp).coerceAtLeast(24.dp)
+
+/** Space below the bottom bar. */
+val barGap: Dp @Composable get() = (navigationBar + 4.dp).coerceAtLeast(22.dp)
 
 /** What a tab needs below its content so that the last row can scroll clear of the bottom bar. */
-val tabBottomPadding: Dp @Composable get() = bottomGap + BarHeight + 24.dp
+val tabBottomPadding: Dp @Composable get() = barGap + BarHeight + 24.dp
 
 // Text
 
-private val lineHeights = mapOf(11 to 14, 12 to 16, 14 to 20, 16 to 24, 20 to 28, 28 to 36, 36 to 44)
+/** The only text sizes there are, with their line heights. */
+private val lineHeights = mapOf(12 to 16, 13 to 18, 15 to 20, 20 to 28, 24 to 32, 34 to 40)
+private fun spacing(size: Int) = if (size >= 34) (-0.02).em else if (size >= 20) (-0.01).em else 0.em
 
 @Composable
 fun Txt(
-    text: String, modifier: Modifier = Modifier, size: Int = 16, weight: Int = 600, color: Color = palette.text,
+    text: String, modifier: Modifier = Modifier, size: Int = 15, weight: Int = 600, color: Color = palette.text,
     align: TextAlign? = null, maxLines: Int = Int.MAX_VALUE,
 ) = Text(
-    text, modifier, color = color, fontSize = size.sp, fontWeight = FontWeight(weight), fontFamily = Manrope,
-    lineHeight = (lineHeights[size] ?: (size * 5 / 4)).sp, textAlign = align, maxLines = maxLines, letterSpacing = 0.sp,
+    text, modifier, color = color, fontSize = size.sp, fontWeight = FontWeight(weight), fontFamily = GoogleSans,
+    lineHeight = lineHeights.getValue(size).sp, textAlign = align, maxLines = maxLines, letterSpacing = spacing(size),
     overflow = TextOverflow.Ellipsis,
     // Titles break into lines of about the same length
     style = if (size >= 20) LocalTextStyle.current.copy(lineBreak = LineBreak.Heading) else LocalTextStyle.current,
@@ -115,27 +128,52 @@ fun Txt(
 /** An amount. It stays on one line and is never cut off: a long one shrinks. */
 @Composable
 fun Amount(
-    text: String, modifier: Modifier = Modifier, size: Int = 16, color: Color = palette.text, align: TextAlign? = null,
+    text: String, modifier: Modifier = Modifier, size: Int = 15, color: Color = palette.text, align: TextAlign? = null, weight: Int = 600,
 ) = Text(
-    text, modifier, color = color, fontSize = size.sp, fontFamily = Outfit, fontWeight = FontWeight.Medium,
-    lineHeight = (size * 5 / 4).sp, textAlign = align, maxLines = 1, softWrap = false,
-    letterSpacing = if (size >= 50) (-1).sp else 0.sp,
-    autoSize = if (size > 20) TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = size.sp) else null,
+    text, modifier, color = color, fontSize = size.sp, fontFamily = GoogleSans, fontWeight = FontWeight(weight),
+    lineHeight = lineHeights.getValue(size).sp, textAlign = align, maxLines = 1, softWrap = false, letterSpacing = spacing(size),
+    autoSize = if (size >= 20) TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = size.sp) else null,
+    // Digits of the same width where amounts are below each other
+    style = if (size < 20) LocalTextStyle.current.copy(fontFeatureSettings = "tnum") else LocalTextStyle.current,
 )
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, size: Int = 16, color: Color = palette.text) =
-    Txt(text, modifier.semantics { heading() }, size, 700, color)
+fun SectionTitle(text: String, modifier: Modifier = Modifier, size: Int = 20, color: Color = palette.text) =
+    Txt(text, modifier.semantics { heading() }, size, if (size >= 20) 600 else 700, color)
+
+/** Title of a group in capitals, with its total on the right. Read out and found as it is written in [title]. */
+@Composable
+fun GroupHeader(title: String, total: String? = null, modifier: Modifier = Modifier, totalColor: Color = palette.muted) = Row(
+    modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically
+) {
+    Text(
+        title.uppercase(), Modifier.weight(1f).clearAndSetSemantics { text = AnnotatedString(title); heading() }, color = palette.muted,
+        fontSize = 12.sp, fontWeight = FontWeight(700), fontFamily = GoogleSans, lineHeight = 16.sp, letterSpacing = 0.6.sp, maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (total != null) Amount(total, size = 12, color = totalColor)
+}
+
+/** A titled part of a screen. */
+@Composable
+fun Section(title: String, total: String? = null, totalColor: Color = palette.muted, content: @Composable ColumnScope.() -> Unit) =
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GroupHeader(title, total, totalColor = totalColor)
+        content()
+    }
 
 // Screen frames
 
-/** Screen without a back button: large title with round buttons next to it. */
+/** How far round buttons reach over the side padding, so that their icon and not their edge lines up. */
+private val ButtonOverhang = 12.dp
+
+/** Screen without a back button. [isPill] is for a button with an outline, which stays inside the side padding. */
 @Composable
-fun TabHeader(title: String, actions: @Composable RowScope.() -> Unit = {}) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically
+fun TabHeader(title: String, isPill: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically
 ) {
-    Txt(title, Modifier.weight(1f).semantics { heading() }, 28, 700, maxLines = 1)
-    actions()
+    Txt(title, Modifier.weight(1f).semantics { heading() }, 24, maxLines = 1)
+    Row(Modifier.offset(x = if (isPill) 0.dp else ButtonOverhang), verticalAlignment = Alignment.CenterVertically, content = actions)
 }
 
 /**
@@ -144,76 +182,114 @@ fun TabHeader(title: String, actions: @Composable RowScope.() -> Unit = {}) = Ro
  */
 @Composable
 fun SubScreen(
-    title: String, onBack: () -> Unit, modifier: Modifier = Modifier, spacing: Dp = 20.dp,
+    title: String, onBack: () -> Unit, modifier: Modifier = Modifier, spacing: Dp = 16.dp,
     actions: @Composable RowScope.() -> Unit = {}, bottom: (@Composable ColumnScope.() -> Unit)? = null,
     floating: (@Composable BoxScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) = Box(modifier.fillMaxSize().background(palette.background)) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(horizontal = SidePadding)) {
-        SubHeader(title, onBack, actions)
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        SubHeader(title, onBack, Modifier.padding(top = 16.dp), actions)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState())
-                .padding(top = spacing, bottom = if (floating != null) bottomGap + 72.dp else 16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = SidePadding)
+                .padding(top = spacing, bottom = if (floating != null) bottomGap + 68.dp else 16.dp),
             Arrangement.spacedBy(spacing), content = content
         )
-        if (bottom != null) Column(Modifier.fillMaxWidth().padding(bottom = bottomGap), Arrangement.spacedBy(8.dp), content = bottom)
+        if (bottom != null) Column(
+            Modifier.fillMaxWidth().padding(horizontal = SidePadding).padding(bottom = bottomGap), Arrangement.spacedBy(8.dp), content = bottom
+        )
     }
-    if (floating != null) Box(Modifier.align(Alignment.BottomEnd).padding(end = SidePadding, bottom = bottomGap), content = floating)
+    if (floating != null) {
+        Fade(Modifier.align(Alignment.BottomCenter))
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = SidePadding, bottom = bottomGap), content = floating)
+    }
 }
 
+/** Lets the content disappear into the page below a floating button or bar. */
 @Composable
-fun SubHeader(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) = Row(
-    Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 44.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically
+fun Fade(modifier: Modifier) = Box(
+    modifier.fillMaxWidth().height(104.dp)
+        .background(Brush.verticalGradient(0f to palette.background.copy(alpha = 0f), 0.55f to palette.background))
+)
+
+/** Has its own side padding, so it goes outside of the padded content. */
+@Composable
+fun SubHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) = Row(
+    modifier.fillMaxWidth().padding(horizontal = SidePadding - ButtonOverhang).heightIn(min = 44.dp), Arrangement.spacedBy(4.dp),
+    Alignment.CenterVertically
 ) {
-    RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack)
-    Txt(title, Modifier.weight(1f).semantics { heading() }, 20, 700, maxLines = 1)
-    actions()
+    RoundButton(Lucide.Back, "Back", onClick = onBack)
+    Txt(title, Modifier.weight(1f).semantics { heading() }, 20, maxLines = 1)
+    Row(content = actions)
 }
 
 // Buttons
 
 @Composable
 fun RoundButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
-    modifier.size(44.dp).clip(CircleShape).background(palette.card).clickable(role = Role.Button, onClick = onClick),
-    Alignment.Center
+    modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), Alignment.Center
 ) { Icon(icon, label, Modifier.size(24.dp), palette.text) }
 
-enum class ButtonKind { Main, Second, Grey, Quiet, Delete }
+/** Main is orange and there is one on a screen. Second has an outline, Quiet is only text. */
+enum class ButtonKind { Main, Second, Quiet, Delete }
 
 @Composable
 fun BigButton(
-    text: String, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.Main, enabled: Boolean = true,
-    height: Dp = 56.dp, radius: Dp = 20.dp, size: Int = 16, onClick: () -> Unit,
-) {
+    text: String, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.Main, enabled: Boolean = true, onClick: () -> Unit,
+) = Pill(text, modifier, kind, enabled, 52.dp, 15, 24.dp, onClick)
+
+/** 40dp high button used inside cards. */
+@Composable
+fun SmallButton(text: String, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.Second, enabled: Boolean = true, onClick: () -> Unit) =
+    Pill(text, modifier, kind, enabled, 40.dp, 13, 16.dp, onClick)
+
+@Composable
+private fun Pill(text: String, modifier: Modifier, kind: ButtonKind, enabled: Boolean, height: Dp, size: Int, side: Dp, onClick: () -> Unit) {
     val p = palette
+    val hasLine = kind == ButtonKind.Second
     val (back, front) = when {
-        !enabled -> p.field to p.muted
+        !enabled -> (if (kind == ButtonKind.Quiet) Color.Transparent else p.track) to p.muted
         kind == ButtonKind.Main -> p.orange to p.onOrange
-        kind == ButtonKind.Second -> p.soft to p.onSoft
-        kind == ButtonKind.Grey -> p.field to p.text
-        kind == ButtonKind.Delete -> p.overCard to p.onOverCard
-        else -> Color.Transparent to p.onSoft
+        hasLine -> p.card to p.text
+        kind == ButtonKind.Delete -> p.delete to Color.White
+        else -> Color.Transparent to p.text
     }
     Box(
-        modifier.heightIn(min = height).clip(RoundedCornerShape(radius)).background(back)
-            .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.heightIn(min = height).clip(CircleShape).background(back)
+            .then(if (hasLine && enabled) Modifier.border(1.dp, p.fieldLine, CircleShape) else Modifier)
+            .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = side, vertical = 8.dp),
         Alignment.Center
-    ) { Txt(text, size = size, weight = 700, color = front, align = TextAlign.Center) }
+    ) { Txt(text, size = size, color = front, align = TextAlign.Center) }
 }
 
-/** 44dp high button used inside cards. */
+/** Shadow of the plus and of the buttons that add something. */
 @Composable
-fun SmallButton(text: String, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.Main, enabled: Boolean = true, onClick: () -> Unit) =
-    BigButton(text, modifier, kind, enabled, 44.dp, 24.dp, 14, onClick)
+fun Modifier.plusShadow(shape: Shape) = dropShadow(shape, Shadow(20.dp, palette.plusShadow, offset = DpOffset(0.dp, 8.dp)))
 
 @Composable
 fun FloatingButton(text: String, onClick: () -> Unit) = Row(
-    Modifier.shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = palette.shadow, spotColor = palette.shadow)
-        .heightIn(min = 56.dp).clip(RoundedCornerShape(28.dp)).background(palette.orange)
-        .clickable(role = Role.Button, onClick = onClick).padding(start = 18.dp, end = 24.dp),
+    Modifier.plusShadow(CircleShape).heightIn(min = 52.dp).clip(CircleShape).background(palette.orange)
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 24.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically
 ) {
-    Icon(Icons.Filled.Add, null, Modifier.size(24.dp), palette.onOrange)
-    Txt(text, weight = 700, color = palette.onOrange)
+    Icon(Lucide.Plus, null, Modifier.size(20.dp), palette.onOrange)
+    Txt(text, color = palette.onOrange)
+}
+
+/** 40dp high chip with an icon on either side. Pale orange when it is [on]. */
+@Composable
+fun Chip(
+    text: String, modifier: Modifier = Modifier, start: ImageVector? = null, end: ImageVector? = null, on: Boolean = false,
+    clickLabel: String? = null, onClick: () -> Unit,
+) = Row(
+    modifier.heightIn(min = 40.dp).clip(CircleShape).background(if (on) palette.soft else palette.card)
+        .border(if (on) 1.5.dp else 1.dp, if (on) palette.orange else palette.fieldLine, CircleShape)
+        .clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
+        .padding(start = if (start != null) 12.dp else 16.dp, end = if (end != null) 12.dp else 16.dp),
+    Arrangement.spacedBy(if (start != null) 8.dp else 4.dp), Alignment.CenterVertically
+) {
+    val color = if (on) palette.onSoft else palette.text
+    if (start != null) Icon(start, null, Modifier.size(20.dp), palette.muted)
+    Txt(text, Modifier.weight(1f, fill = false), 13, color = color, maxLines = 1)
+    if (end != null) Icon(end, null, Modifier.size(20.dp), color)
 }
 
 // Choices
@@ -221,18 +297,23 @@ fun FloatingButton(text: String, onClick: () -> Unit) = Row(
 /** Two or three options in one track, such as Expense and Income. */
 @Composable
 fun <T> Segments(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) = Row(
-    modifier.clip(RoundedCornerShape(26.dp)).background(palette.field).padding(4.dp), Arrangement.spacedBy(4.dp)
+    modifier.clip(CircleShape).background(palette.track).padding(4.dp)
 ) {
     options.forEach { (value, label) ->
         val on = value == selected
-        val back by animateColorAsState(if (on) palette.soft else palette.soft.copy(alpha = 0f), label = "segment")
+        val shadow = Shadow(3.dp, Color(0x24261E14), offset = DpOffset(0.dp, 1.dp))
         Box(
-            Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(back)
-                .selectable(on, role = Role.Tab) { onSelect(value) },
+            Modifier.weight(1f).heightIn(min = 40.dp).then(if (on) Modifier.dropShadow(CircleShape, shadow) else Modifier).clip(CircleShape)
+                .background(if (on) palette.segment else Color.Transparent).selectable(on, role = Role.Tab) { onSelect(value) },
             Alignment.Center
-        ) { Txt(label, weight = 700, color = if (on) palette.onSoft else palette.muted, maxLines = 1) }
+        ) { Txt(label, size = 13, color = if (on) palette.text else palette.muted, maxLines = 1) }
     }
 }
+
+/** How everything that can be chosen looks: pale orange with an orange outline when it is. */
+@Composable
+fun Modifier.choice(on: Boolean, shape: Shape, back: Color = palette.card, line: Color = palette.fieldLine) =
+    clip(shape).background(if (on) palette.soft else back).border(if (on) 1.5.dp else 1.dp, if (on) palette.orange else line, shape)
 
 /** Separate boxes next to each other, one of them chosen. */
 @Composable
@@ -242,54 +323,34 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T?, onSelect: (T) ->
     options.forEach { (value, label) ->
         val on = value == selected
         Box(
-            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp))
-                .background(if (on) palette.soft else palette.card).selectable(on, role = Role.RadioButton) { onSelect(value) },
+            Modifier.weight(1f).heightIn(min = 48.dp).choice(on, FieldShape).selectable(on, role = Role.RadioButton) { onSelect(value) },
             Alignment.Center
-        ) { Txt(label, size = 14, weight = 700, color = if (on) palette.onSoft else palette.text, maxLines = 1) }
-    }
-}
-
-/** Amount shortcuts with an orange outline around the chosen one. */
-@Composable
-fun <T> OutlineChoiceRow(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) = Row(
-    Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)
-) {
-    options.forEach { (value, label) ->
-        val on = value == selected
-        Box(
-            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(palette.card)
-                .border(2.dp, if (on) palette.orange else palette.card, RoundedCornerShape(16.dp))
-                .selectable(on, role = Role.RadioButton) { onSelect(value) },
-            Alignment.Center
-        ) { Txt(label, weight = 700, maxLines = 1) }
+        ) { Txt(label, color = if (on) palette.onSoft else palette.text, maxLines = 1) }
     }
 }
 
 @Composable
 fun Toggle(on: Boolean, enabled: Boolean = true) {
-    val p = palette
-    val track by animateColorAsState(if (on) p.orange else p.field, label = "track")
-    Box(
-        Modifier.size(52.dp, 32.dp).clip(CircleShape).background(track)
-            .then(if (on) Modifier else Modifier.border(2.dp, if (enabled) p.muted else p.line, CircleShape))
-            .padding(horizontal = if (on) 4.dp else 6.dp),
-        if (on) Alignment.CenterEnd else Alignment.CenterStart
-    ) {
-        Box(Modifier.size(if (on) 24.dp else 16.dp).background(if (on) p.onOrange else if (enabled) p.muted else p.line, CircleShape))
+    val track by animateColorAsState(if (on) palette.orange else palette.switchOff, label = "track")
+    val side by animateDpAsState(if (on) 20.dp else 0.dp, label = "knob")
+    Box(Modifier.alpha(if (enabled) 1f else 0.5f).size(48.dp, 28.dp).background(track, CircleShape).padding(4.dp)) {
+        Box(Modifier.offset(x = side).size(20.dp).background(Color.White, CircleShape))
     }
 }
 
 // Cards and rows
 
+/** White with one line around it and no shadow. */
 @Composable
-fun Panel(modifier: Modifier = Modifier, radius: Dp = 20.dp, color: Color = palette.card, padding: Dp = 16.dp, spacing: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(radius)).background(color).padding(padding), Arrangement.spacedBy(spacing), content = content)
+fun Modifier.card() = clip(CardShape).background(palette.card).border(1.dp, palette.line, CardShape)
+
+@Composable
+fun Panel(modifier: Modifier = Modifier, spacing: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().card().padding(16.dp), Arrangement.spacedBy(spacing), content = content)
 
 /** Card that holds rows with thin lines between them. */
 @Composable
-fun RowGroup(rows: List<@Composable () -> Unit>) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.card)
-) {
+fun RowGroup(rows: List<@Composable () -> Unit>) = Column(Modifier.fillMaxWidth().card()) {
     rows.forEachIndexed { i, row ->
         if (i > 0) Line(Modifier.padding(horizontal = 16.dp))
         row()
@@ -299,77 +360,104 @@ fun RowGroup(rows: List<@Composable () -> Unit>) = Column(
 @Composable
 fun Line(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(palette.line))
 
+/** The layout of every row: a tile, a title with an optional second line, and what is on the right. */
+@Composable
+fun BaseRow(
+    title: String, sub: String?, modifier: Modifier = Modifier, leading: (@Composable () -> Unit)? = null, color: Color = palette.text,
+    subColor: Color = palette.muted, titleLines: Int = 1, end: @Composable RowScope.() -> Unit = {},
+) = Row(
+    modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically
+) {
+    leading?.invoke()
+    Column(Modifier.weight(1f)) {
+        Txt(title, color = color, maxLines = titleLines)
+        if (sub != null) Txt(sub, size = 12, weight = 500, color = subColor, maxLines = 2)
+    }
+    end()
+}
+
+/** Line icon on its tile. */
+@Composable
+fun LineTile(icon: ImageVector, back: Color = palette.iconTile, color: Color = palette.muted) =
+    Box(Modifier.size(40.dp).background(back, RoundedCornerShape(12.dp)), Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), color) }
+
+@Composable
+fun RowArrow() = Icon(Lucide.ChevronRight, null, Modifier.size(20.dp), palette.muted)
+
 /** Row inside a [RowGroup]: icon, title, optional helper line and value. */
 @Composable
 fun SettingRow(
     icon: ImageVector?, title: String, sub: String? = null, value: String? = null, leading: (@Composable () -> Unit)? = null,
-    showArrow: Boolean = true, color: Color = palette.text, onClick: (() -> Unit)?,
-) = Row(
-    Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-        .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-    Arrangement.spacedBy(12.dp), Alignment.CenterVertically
+    showArrow: Boolean = true, onClick: (() -> Unit)?,
+) = BaseRow(
+    title, sub, if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier, leading ?: icon?.let { { LineTile(it) } }, titleLines = 2
 ) {
-    leading?.invoke()
-    if (icon != null) Icon(icon, null, Modifier.size(24.dp), palette.muted)
-    Column(Modifier.weight(1f)) {
-        Txt(title, color = color, maxLines = 2)
-        if (sub != null) Txt(sub, size = 12, color = palette.muted)
-    }
-    if (value != null) Txt(value, Modifier.widthIn(max = 180.dp), 14, color = palette.muted, maxLines = 1)
-    if (onClick != null && showArrow) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), palette.muted)
+    // Large text leaves less space for the title, so the value takes two lines there
+    val isLargeText = LocalDensity.current.fontScale > 1.15f
+    if (value != null) Txt(value, Modifier.widthIn(max = if (isLargeText) 110.dp else 180.dp), 13, 500, palette.muted, TextAlign.End, if (isLargeText) 2 else 1)
+    if (onClick != null && showArrow) RowArrow()
 }
 
 @Composable
-fun SwitchRow(icon: ImageVector?, title: String, sub: String?, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch, onValueChange = onChange).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-    Arrangement.spacedBy(12.dp), Alignment.CenterVertically
-) {
-    if (icon != null) Icon(icon, null, Modifier.size(24.dp), palette.muted)
-    Column(Modifier.weight(1f)) {
-        Txt(title)
-        if (sub != null) Txt(sub, size = 12, color = palette.muted)
-    }
-    Toggle(on, enabled)
-}
+fun SwitchRow(icon: ImageVector?, title: String, sub: String?, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) = BaseRow(
+    title, sub, Modifier.toggleable(on, enabled, Role.Switch, onValueChange = onChange), icon?.let { { LineTile(it) } }, titleLines = 2
+) { Toggle(on, enabled) }
 
-/** Category or account icon on its rounded tile. The corner is 34% of the size everywhere. */
+/** Category or account icon on its rounded tile: 40dp in rows, 56dp when it is large. */
 @Composable
-fun IconTile(number: Int, size: Dp, modifier: Modifier = Modifier, icon: Dp = size * 0.55f, shape: Shape = RoundedCornerShape(34), color: Color = palette.iconTile) =
-    Box(modifier.size(size).background(color, shape), Alignment.Center) {
-        Image(painterResource(IconState.fromNumber(number)), null, Modifier.size(icon), colorFilter = if (number == QUESTION_ICON) ColorFilter.tint(Color(0xFF1F1A13)) else null)
-    }
+fun IconTile(number: Int, isLarge: Boolean = false, color: Color = palette.iconTile) = Box(
+    Modifier.size(if (isLarge) 56.dp else 40.dp).background(color, RoundedCornerShape(if (isLarge) 16.dp else 12.dp)), Alignment.Center
+) { CategoryIcon(number, isLarge) }
+
+@Composable
+private fun CategoryIcon(number: Int, isLarge: Boolean) {
+    if (number == QUESTION_ICON) Icon(Lucide.Help, null, Modifier.size(if (isLarge) 24.dp else 20.dp), palette.muted)
+    else Image(painterResource(IconState.fromNumber(number)), null, Modifier.size(if (isLarge) 32.dp else 24.dp))
+}
 
 const val QUESTION_ICON = 99
 
-/** Icon that can be chosen, with an orange outline when it is. */
+/** Icon that can be chosen. [isCard] makes the tile white with a line, for use on the page itself. */
 @Composable
-fun ChoiceTile(number: Int, size: Dp, selected: Boolean, label: String? = null, description: String? = null, onClick: () -> Unit) = Column(
-    Modifier.clip(RoundedCornerShape(16.dp)).selectable(selected, role = Role.RadioButton, onClick = onClick).padding(4.dp)
+fun ChoiceTile(
+    number: Int, selected: Boolean, label: String? = null, description: String? = null, isCard: Boolean = false, onClick: () -> Unit
+) = Column(
+    Modifier.clip(RoundedCornerShape(4.dp)).selectable(selected, role = Role.RadioButton, onClick = onClick)
         .semantics { if (description != null) contentDescription = description },
-    Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally
+    Arrangement.spacedBy(if (isCard) 8.dp else 4.dp), Alignment.CenterHorizontally
 ) {
-    Box(
-        Modifier.border(BorderStroke(2.5.dp, if (selected) palette.orange else Color.Transparent), RoundedCornerShape(36)).padding(4.dp)
-    ) { IconTile(number, size) }
-    if (label != null) Txt(label, size = 12, weight = if (selected) 700 else 600, align = TextAlign.Center, maxLines = 1)
+    val back = if (isCard) palette.card else palette.iconTile
+    Box(Modifier.size(56.dp).choice(selected, FieldShape, back, if (isCard) palette.line else back), Alignment.Center) { CategoryIcon(number, true) }
+    if (label != null) Txt(label, size = 12, weight = if (selected) 600 else 500, align = TextAlign.Center, maxLines = 1)
 }
 
 /** Track with the filled part drawn from the left. */
 @Composable
-fun Bar(share: Float, height: Dp, color: Color = palette.orange, track: Color = palette.field, modifier: Modifier = Modifier) =
+fun Bar(share: Float, height: Dp = 8.dp, color: Color = palette.orange, track: Color = palette.track, modifier: Modifier = Modifier) =
     Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(track)) {
         Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).fillMaxHeight().background(color, CircleShape))
     }
 
-/** The flower shape used behind icons and as decoration. */
+/** Row of a category with a thin bar below its name. */
 @Composable
-fun Flower(size: Dp, color: Color, modifier: Modifier = Modifier) =
-    Image(painterResource(R.drawable.shape_soft_star_1), null, modifier.size(size), colorFilter = ColorFilter.tint(color))
+fun BarRow(number: Int, name: String, value: String, valueColor: Color, valueSize: Int, bar: @Composable () -> Unit, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically
+) {
+    IconTile(number)
+    Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt(name, Modifier.weight(1f), maxLines = 1)
+            Amount(value, size = valueSize, color = valueColor, weight = if (valueSize < 15) 500 else 600)
+        }
+        bar()
+    }
+}
 
+/** Large round icon above the title of an explanation. */
 @Composable
-fun FlowerIcon(icon: ImageVector, size: Dp, iconSize: Dp) = Box(contentAlignment = Alignment.Center) {
-    Flower(size, palette.soft)
-    Icon(icon, null, Modifier.size(iconSize), palette.onSoft)
+fun CircleIcon(icon: ImageVector) = Box(Modifier.size(80.dp).background(palette.soft, CircleShape), Alignment.Center) {
+    Icon(icon, null, Modifier.size(40.dp), palette.onSoft)
 }
 
 /** What a list shows when there is nothing in it: what it is for and what to do next. */
@@ -377,61 +465,62 @@ fun FlowerIcon(icon: ImageVector, size: Dp, iconSize: Dp) = Box(contentAlignment
 fun EmptyState(
     icon: ImageVector, title: String, text: String, button: String? = null, modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Main, onClick: () -> Unit = {},
-) = Column(modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
-    FlowerIcon(icon, 96.dp, 34.dp)
-    Spacer(Modifier.height(16.dp))
-    Txt(title, Modifier.semantics { heading() }, 20, 700, align = TextAlign.Center)
-    Spacer(Modifier.height(4.dp))
-    Txt(text, Modifier.padding(horizontal = 24.dp), color = palette.muted, align = TextAlign.Center)
-    if (button != null) {
-        Spacer(Modifier.height(20.dp))
-        BigButton(button, Modifier.defaultMinSize(minWidth = 200.dp), kind, onClick = onClick)
-    }
+) = Column(modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+    CircleIcon(icon)
+    Txt(title, Modifier.padding(top = 16.dp).semantics { heading() }, 20, align = TextAlign.Center)
+    Txt(text, weight = 500, color = palette.muted, align = TextAlign.Center)
+    if (button != null) BigButton(button, Modifier.padding(top = 16.dp), kind, onClick = onClick)
 }
 
 // Input
 
+/** Name above a field or a group of choices. */
+@Composable
+fun FieldLabel(text: String) = Txt(text, Modifier.padding(horizontal = 4.dp), 13, maxLines = 1)
+
+/** [label] is only read out when [showLabel] is off, for a search box. */
 @Composable
 fun Field(
     label: String, value: String, placeholder: String, modifier: Modifier = Modifier, error: String? = null,
     keyboard: KeyboardOptions = KeyboardOptions.Default, actions: KeyboardActions = KeyboardActions.Default,
-    transform: VisualTransformation = VisualTransformation.None,
+    transform: VisualTransformation = VisualTransformation.None, showLabel: Boolean = true,
     onChange: (String) -> Unit,
-) = Column(modifier, Arrangement.spacedBy(6.dp)) {
-    Txt(label, Modifier.padding(start = 4.dp), 14, color = palette.muted, maxLines = 1)
+) = Column(modifier, Arrangement.spacedBy(8.dp)) {
+    if (showLabel) FieldLabel(label)
     BasicTextField(
         value, onChange, Modifier.fillMaxWidth().semantics { contentDescription = label }, singleLine = true,
         textStyle = fieldStyle(), keyboardOptions = keyboard, keyboardActions = actions,
         visualTransformation = transform, cursorBrush = SolidColor(palette.orange),
     ) { inner ->
-        Box(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(palette.field)
-                .border(1.dp, if (error != null) palette.error else palette.line, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
-            Alignment.CenterStart
-        ) {
-            if (value.isEmpty()) Txt(placeholder, color = palette.muted, maxLines = 1)
+        FieldBox(if (error != null) palette.error else palette.fieldLine) {
+            if (value.isEmpty()) Txt(placeholder, weight = 500, color = palette.muted, maxLines = 1)
             inner()
         }
     }
-    if (error != null) Txt(error, Modifier.padding(start = 4.dp), 12, color = palette.error)
+    if (error != null) Txt(error, Modifier.padding(horizontal = 4.dp), 12, 500, palette.error)
 }
 
 @Composable
-fun fieldStyle() = TextStyle(color = palette.text, fontSize = 16.sp, fontWeight = FontWeight(600), fontFamily = Manrope, letterSpacing = 0.sp)
+fun FieldBox(line: Color = palette.fieldLine, onClick: (() -> Unit)? = null, content: @Composable BoxScope.() -> Unit) = Box(
+    Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(FieldShape).background(palette.card).border(1.dp, line, FieldShape)
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 12.dp),
+    Alignment.CenterStart, content = content
+)
+
+@Composable
+fun fieldStyle() = TextStyle(color = palette.text, fontSize = 15.sp, fontWeight = FontWeight(500), fontFamily = GoogleSans, letterSpacing = 0.sp)
 
 /** Number pad used for amounts and for the PIN. */
 @Composable
-fun Keypad(keyHeight: Dp, hasDot: Boolean, enabled: Boolean = true, onKey: (Char) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun Keypad(hasDot: Boolean, keyHeight: Dp = 56.dp, enabled: Boolean = true, onKey: (Char) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     listOf("123", "456", "789", (if (hasDot) "." else " ") + "0" + KEY_DELETE).forEach { row ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             row.forEach { key ->
                 if (key == ' ') Spacer(Modifier.weight(1f)) else Box(
-                    Modifier.weight(1f).height(keyHeight).clip(RoundedCornerShape(20.dp)).background(palette.card)
-                        .clickable(enabled, role = Role.Button) { onKey(key) },
-                    Alignment.Center
+                    Modifier.weight(1f).height(keyHeight).card().clickable(enabled, role = Role.Button) { onKey(key) }, Alignment.Center
                 ) {
-                    if (key == KEY_DELETE) Icon(Icons.AutoMirrored.Filled.Backspace, "Delete", Modifier.size(24.dp), palette.text)
-                    else Amount(key.toString(), size = 28)
+                    if (key == KEY_DELETE) Icon(Lucide.Backspace, "Delete", Modifier.size(24.dp), palette.text)
+                    else Txt(key.toString(), size = 24)
                 }
             }
         }
@@ -440,26 +529,38 @@ fun Keypad(keyHeight: Dp, hasDot: Boolean, enabled: Boolean = true, onKey: (Char
 
 // Sheets and dialogs
 
-/** Sheet for picking something. */
+/** Sheet for picking something. [sub] explains the title. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Sheet(
-    title: String?, onDismiss: () -> Unit, spacing: Dp = 20.dp, scrolls: Boolean = true,
+    title: String, onDismiss: () -> Unit, sub: String? = null, spacing: Dp = 16.dp, scrolls: Boolean = true,
     bottom: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
-) = ModalBottomSheet(
-    onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp), containerColor = palette.background, scrimColor = palette.scrim,
-    dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(36.dp, 4.dp).background(palette.quietBar, CircleShape)) },
-    contentWindowInsets = { WindowInsets(0) },
 ) {
-    run {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(
+        onDismiss, sheetState = state, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), containerColor = palette.background,
+        scrimColor = palette.scrim,
+        dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(36.dp, 4.dp).background(palette.handle, CircleShape)) },
+        contentWindowInsets = { WindowInsets(0) },
+    ) {
         Column(Modifier.imePadding().padding(horizontal = SidePadding).padding(bottom = bottomGap), Arrangement.spacedBy(16.dp)) {
-            if (title != null) SectionTitle(title, size = 20)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                    SectionTitle(title)
+                    if (sub != null) Txt(sub, size = 13, weight = 500, color = palette.muted)
+                }
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(palette.track)
+                        .clickable(role = Role.Button) { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
+                    Alignment.Center
+                ) { Icon(Lucide.Close, "Close", Modifier.size(20.dp), palette.text) }
+            }
             Column(
                 Modifier.weight(1f, fill = false).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                 Arrangement.spacedBy(spacing), content = content
             )
-            bottom?.invoke(this)
+            if (bottom != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = bottom)
         }
     }
 }
@@ -474,37 +575,28 @@ fun <T> PickSheet(title: String, options: List<Pair<T, String>>, selected: T?, o
     }
 
 @Composable
-fun RadioRow(title: String, sub: String?, selected: Boolean, leading: (@Composable () -> Unit)? = null, trailing: String? = null, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-    Arrangement.spacedBy(12.dp), Alignment.CenterVertically
-) {
-    leading?.invoke()
-    Column(Modifier.weight(1f)) {
-        Txt(title, maxLines = 1)
-        if (sub != null) Txt(sub, size = 12, color = palette.muted)
+fun RadioRow(title: String, sub: String?, selected: Boolean, leading: (@Composable () -> Unit)? = null, trailing: String? = null, onClick: () -> Unit) =
+    BaseRow(title, sub, Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick), leading) {
+        if (trailing != null) Txt(trailing, size = 13, weight = 500, color = palette.muted)
+        Box(Modifier.size(22.dp).border(if (selected) 7.dp else 2.dp, if (selected) palette.orange else palette.muted, CircleShape))
     }
-    if (trailing != null) Txt(trailing, size = 14, color = palette.muted)
-    Box(Modifier.size(20.dp).border(if (selected) 6.dp else 2.dp, if (selected) palette.orange else palette.muted, CircleShape))
-}
 
 /** Only for losing something: deleting, or leaving without saving. */
 @Composable
 fun ConfirmDialog(
     icon: ImageVector, title: String, text: String, confirm: String, cancel: String, isDelete: Boolean,
     onConfirm: () -> Unit, onDismiss: () -> Unit,
-) = Dialog(onDismiss) {
+) = Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(palette.background)
-            .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
+        Modifier.padding(horizontal = 24.dp).widthIn(max = 420.dp).fillMaxWidth().clip(CardShape).background(palette.background)
+            .verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally
     ) {
-        val back = if (isDelete) palette.overCard else palette.soft
-        Box(Modifier.size(56.dp).background(back, RoundedCornerShape(20.dp)), Alignment.Center) {
-            Icon(icon, null, Modifier.size(24.dp), if (isDelete) palette.onOverCard else palette.onSoft)
+        Box(Modifier.size(56.dp, 52.dp).background(if (isDelete) palette.deleteTile else palette.soft, CardShape), Alignment.Center) {
+            Icon(icon, null, Modifier.size(24.dp), if (isDelete) palette.onDeleteTile else palette.onSoft)
         }
-        Txt(title, Modifier.padding(top = 8.dp).semantics { heading() }, 20, 700, align = TextAlign.Center)
-        Txt(text, size = 14, weight = 500, color = palette.muted, align = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
+        Txt(title, Modifier.padding(top = 8.dp).semantics { heading() }, 20, align = TextAlign.Center)
+        Txt(text, Modifier.padding(bottom = 16.dp), 13, 500, palette.muted, TextAlign.Center)
         // The safe choice is the main button when nothing has to be deleted
         if (isDelete) {
             BigButton(confirm, Modifier.fillMaxWidth(), ButtonKind.Delete, onClick = onConfirm)

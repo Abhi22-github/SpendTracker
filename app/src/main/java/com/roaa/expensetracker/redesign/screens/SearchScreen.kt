@@ -14,20 +14,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.roaa.expensetracker.database.relations.TransactionWithDetails
 import com.roaa.expensetracker.redesign.AppModel
 import com.roaa.expensetracker.redesign.LocalNav
-import com.roaa.expensetracker.redesign.Transaction
 import com.roaa.expensetracker.redesign.data.AppData
 import com.roaa.expensetracker.redesign.data.SavedSearch
 import com.roaa.expensetracker.redesign.data.day
@@ -62,26 +56,30 @@ import com.roaa.expensetracker.redesign.ui.Amount
 import com.roaa.expensetracker.redesign.ui.AmountSheet
 import com.roaa.expensetracker.redesign.ui.ButtonKind
 import com.roaa.expensetracker.redesign.ui.CategorySheet
+import com.roaa.expensetracker.redesign.ui.Chip
 import com.roaa.expensetracker.redesign.ui.EmptyState
-import com.roaa.expensetracker.redesign.ui.IconTile
+import com.roaa.expensetracker.redesign.ui.FieldShape
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.PickSheet
 import com.roaa.expensetracker.redesign.ui.RoundButton
 import com.roaa.expensetracker.redesign.ui.RowGroup
-import com.roaa.expensetracker.redesign.ui.SectionTitle
+import com.roaa.expensetracker.redesign.ui.Section
 import com.roaa.expensetracker.redesign.ui.SettingRow
 import com.roaa.expensetracker.redesign.ui.SidePadding
 import com.roaa.expensetracker.redesign.ui.SmallButton
+import com.roaa.expensetracker.redesign.ui.TransactionGroup
 import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.bottomGap
+import com.roaa.expensetracker.redesign.ui.card
 import com.roaa.expensetracker.redesign.ui.fieldStyle
 import com.roaa.expensetracker.redesign.ui.full
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import com.roaa.expensetracker.utilities.Constants.INCOME
-import kotlinx.coroutines.delay
 import java.math.BigDecimal
 import java.math.RoundingMode
+import kotlinx.coroutines.delay
 
 private enum class Filter { Months, Type, Amount, Account, Category }
 
@@ -112,11 +110,11 @@ fun SearchScreen(data: AppData, model: AppModel) {
     val clearFilters = { months = null; type = null; minAmount = null; accountId = null; categoryId = null }
 
     Column(
-        Modifier.fillMaxSize().background(palette.background).statusBarsPadding().imePadding().padding(horizontal = SidePadding).padding(top = 12.dp),
+        Modifier.fillMaxSize().background(palette.background).statusBarsPadding().imePadding().padding(horizontal = SidePadding).padding(top = 16.dp),
         Arrangement.spacedBy(16.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = nav::back)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(Lucide.Back, "Back", Modifier.offset(x = (-12).dp), nav::back)
             SearchBox(text, Modifier.weight(1f).focusRequester(focus)) { text = it }
         }
         LazyColumn(
@@ -143,7 +141,7 @@ fun SearchScreen(data: AppData, model: AppModel) {
                 results.isEmpty() -> item {
                     val title = if (search.text.isEmpty()) "No match for these filters" else "No match for “${search.text}”"
                     EmptyState(
-                        Icons.Filled.Search, title, "Try a shop name, a category or an amount. Search covers every month.",
+                        Lucide.Search, title, "Try a shop name, a category or an amount. Search covers every month.",
                         if (hasFilters) "Clear filters" else "Clear search", Modifier.fillParentMaxHeight(0.7f), ButtonKind.Second
                     ) {
                         if (hasFilters) clearFilters() else { text = ""; focus.requestFocus() }
@@ -152,13 +150,10 @@ fun SearchScreen(data: AppData, model: AppModel) {
                 else -> {
                     item { Summary(results) }
                     items(results.groupBy { it.day }.toList(), key = { it.first.toEpochDay() }) { (day, list) ->
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Txt(day.full, Modifier.padding(start = 4.dp), 12, 700, palette.muted)
-                            RowGroup(list.map { { ResultRow(it) } })
-                        }
+                        TransactionGroup(day.full, null, list)
                     }
                     if (data.savedSearches.none { it.copy(id = 0) == search }) item {
-                        SmallButton("Save this search", Modifier.fillMaxWidth(), ButtonKind.Second) {
+                        SmallButton("Save this search", Modifier.fillMaxWidth()) {
                             model.launch {
                                 val id = model.actions.save(search)
                                 model.show("Search saved") { model.actions.deleteSearch(id) }
@@ -203,12 +198,12 @@ private fun SearchBox(text: String, modifier: Modifier, onChange: (String) -> Un
     cursorBrush = SolidColor(palette.orange), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
 ) { inner ->
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).background(palette.card, CircleShape).border(2.dp, palette.orange, CircleShape).padding(horizontal = 16.dp),
-        Arrangement.spacedBy(10.dp), Alignment.CenterVertically
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).background(palette.card, FieldShape).border(1.5.dp, palette.orange, FieldShape).padding(horizontal = 16.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically
     ) {
-        Icon(Icons.Filled.Search, null, Modifier.size(24.dp), palette.muted)
+        Icon(Lucide.Search, null, Modifier.size(24.dp), palette.muted)
         Box(Modifier.weight(1f)) {
-            if (text.isEmpty()) Txt("Shop, category or amount", color = palette.muted, maxLines = 1)
+            if (text.isEmpty()) Txt("Shop, category or amount", weight = 500, color = palette.muted, maxLines = 1)
             inner()
         }
     }
@@ -223,15 +218,8 @@ private fun Filters(filters: List<Pair<Triple<String, String?, () -> Unit>, Filt
     filters.forEach { (chip, filter) ->
         val (name, value, clear) = chip
         val on = value != null
-        val shape = RoundedCornerShape(22.dp)
-        Row(
-            Modifier.heightIn(min = 44.dp).clip(shape).background(if (on) palette.soft else palette.card)
-                .border(1.dp, if (on) palette.soft else palette.line, shape)
-                .clickable(onClickLabel = if (on) "Remove" else "Choose") { if (on) clear() else onOpen(filter) }.padding(start = 16.dp, end = 12.dp),
-            Arrangement.spacedBy(4.dp), Alignment.CenterVertically
-        ) {
-            Txt(value ?: name, size = 14, color = if (on) palette.onSoft else palette.text, maxLines = 1)
-            Icon(if (on) Icons.Filled.Close else Icons.Filled.KeyboardArrowDown, null, Modifier.size(18.dp), if (on) palette.onSoft else palette.text)
+        Chip(value ?: name, end = if (on) Lucide.Close else Lucide.ChevronDown, on = on, clickLabel = if (on) "Remove" else "Choose") {
+            if (on) clear() else onOpen(filter)
         }
     }
 }
@@ -243,46 +231,29 @@ private fun Summary(results: List<TransactionWithDetails>) {
     val counted = expenses.ifEmpty { results }
     val total = counted.sumOf { it.transaction.amount }
     Row(
-        Modifier.fillMaxWidth().background(palette.card, RoundedCornerShape(20.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().card().padding(16.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Txt("${results.size} ${if (results.size == 1) "result" else "results"}", size = 12, color = palette.muted)
-            Amount(money.format(total, expenses.isEmpty()), size = 24)
+            Txt("${results.size} ${if (results.size == 1) "result" else "results"}", size = 12, weight = 500, color = palette.muted)
+            Amount(money.format(total, expenses.isEmpty()), size = 20)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Txt("Average", size = 12, color = palette.muted)
+            Txt("Average", size = 12, weight = 500, color = palette.muted)
             Amount(money.format(total.divide(counted.size.toBigDecimal(), 0, RoundingMode.HALF_UP)), size = 20)
         }
     }
 }
 
 @Composable
-private fun ResultRow(item: TransactionWithDetails) {
-    val nav = LocalNav.current
-    Row(
-        Modifier.fillMaxWidth().clickable { nav.open(Transaction(item.transaction.id)) }.heightIn(min = 62.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        Arrangement.spacedBy(12.dp), Alignment.CenterVertically
-    ) {
-        IconTile(item.category.categoryIconNumber, 40.dp, icon = 24.dp, shape = CircleShape, color = palette.iconCircle)
-        Column(Modifier.weight(1f)) {
-            Txt(item.title, maxLines = 1)
-            Txt(item.category.categoryName, size = 12, color = palette.muted, maxLines = 1)
-        }
-        Amount(money.format(item.transaction.amount, !item.isExpense), color = if (item.isExpense) palette.text else palette.income)
-    }
-}
-
-@Composable
-private fun SavedSearches(data: AppData, model: AppModel, onOpen: (SavedSearch) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    SectionTitle("Saved searches", size = 14, color = palette.muted)
+private fun SavedSearches(data: AppData, model: AppModel, onOpen: (SavedSearch) -> Unit) = Section("Saved searches") {
     val money = money
     RowGroup(data.savedSearches.map { saved ->
         {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SettingRow(Icons.Filled.Search, saved.describe(data, money), showArrow = false) { onOpen(saved) } }
+                Box(Modifier.weight(1f)) { SettingRow(Lucide.Search, saved.describe(data, money), showArrow = false) { onOpen(saved) } }
                 Icon(
-                    Icons.Filled.Close, "Remove",
+                    Lucide.Close, "Remove",
                     Modifier.size(44.dp).clip(CircleShape).clickable {
                         model.launch {
                             model.actions.deleteSearch(saved.id)

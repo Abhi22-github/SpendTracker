@@ -7,25 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Password
-import androidx.compose.material.icons.filled.QuestionMark
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,10 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.roaa.expensetracker.BuildConfig
 import com.roaa.expensetracker.composable.ThemeMode
@@ -55,21 +39,24 @@ import com.roaa.expensetracker.redesign.data.FILL_USUAL_CATEGORY
 import com.roaa.expensetracker.redesign.data.READ_BANK_MESSAGES
 import com.roaa.expensetracker.redesign.data.day
 import com.roaa.expensetracker.redesign.data.toDateTime
-import com.roaa.expensetracker.redesign.system.canReadMessages
 import com.roaa.expensetracker.redesign.system.REMIND_DAYS_BEFORE
+import com.roaa.expensetracker.redesign.system.canReadMessages
 import com.roaa.expensetracker.redesign.system.shareCsv
 import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.ChoiceRow
 import com.roaa.expensetracker.redesign.ui.Field
+import com.roaa.expensetracker.redesign.ui.FieldLabel
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.RadioRow
 import com.roaa.expensetracker.redesign.ui.RowGroup
-import com.roaa.expensetracker.redesign.ui.SectionTitle
+import com.roaa.expensetracker.redesign.ui.Section
 import com.roaa.expensetracker.redesign.ui.Segments
 import com.roaa.expensetracker.redesign.ui.SettingRow
 import com.roaa.expensetracker.redesign.ui.Sheet
 import com.roaa.expensetracker.redesign.ui.SubScreen
 import com.roaa.expensetracker.redesign.ui.SwitchRow
 import com.roaa.expensetracker.redesign.ui.Txt
+import com.roaa.expensetracker.redesign.ui.card
 import com.roaa.expensetracker.redesign.ui.dayMonth
 import com.roaa.expensetracker.redesign.ui.label
 import com.roaa.expensetracker.redesign.ui.palette
@@ -95,29 +82,29 @@ fun SettingsScreen(data: AppData, model: AppModel) {
         }
         Section("Money") {
             RowGroup(listOf(
-                { SettingRow(Icons.Filled.AccountBalance, "Accounts", value = "${data.accounts.size}") { nav.open(Accounts) } },
-                { SettingRow(Icons.Outlined.Category, "Categories", value = "${data.categories.size}") { nav.open(Categories) } },
-                { SettingRow(Icons.Filled.Autorenew, "Bills", value = "${data.bills.size}") { nav.open(Bills) } },
-                { SettingRow(Icons.Filled.Flag, "Goals", value = "${data.goals.size}") { nav.open(Goals) } },
+                { SettingRow(Lucide.Bank, "Accounts", value = "${data.accounts.size}") { nav.open(Accounts) } },
+                { SettingRow(Lucide.Shapes, "Categories", value = "${data.categories.size}") { nav.open(Categories) } },
+                { SettingRow(Lucide.Repeat, "Bills", value = "${data.bills.size}") { nav.open(Bills) } },
+                { SettingRow(Lucide.Flag, "Goals", value = "${data.goals.size}") { nav.open(Goals) } },
                 {
-                    SettingRow(Icons.Outlined.AccountBalanceWallet, "Currency", value = data.settings.currency.label) { sheet = SettingsSheet.Currency }
+                    SettingRow(Lucide.Wallet, "Currency", value = data.settings.currency.label) { sheet = SettingsSheet.Currency }
                 },
             ))
         }
         Section("Helpers") {
             RowGroup(listOf(
                 {
-                    SwitchRow(Icons.AutoMirrored.Filled.Message, "Read bank messages", "You approve each one", data.settings.readMessages && canReadMessages(context)) {
+                    SwitchRow(Lucide.Message, "Read bank messages", "You approve each one", data.settings.readMessages && canReadMessages(context)) {
                         if (it) nav.open(PermMessages) else model.set(READ_BANK_MESSAGES, false)
                     }
                 },
                 {
                     SwitchRow(
-                        Icons.Filled.Notifications, "Bill reminders", "$REMIND_DAYS_BEFORE days before", data.settings.billReminders, onChange = setReminders
+                        Lucide.Bell, "Bill reminders", "$REMIND_DAYS_BEFORE days before", data.settings.billReminders, onChange = setReminders
                     )
                 },
                 {
-                    SwitchRow(Icons.Filled.QuestionMark, "Fill in a usual category", "For faster entry", data.settings.fillUsualCategory) {
+                    SwitchRow(Lucide.Help, "Fill in a usual category", "For faster entry", data.settings.fillUsualCategory) {
                         model.set(FILL_USUAL_CATEGORY, it)
                     }
                 },
@@ -125,22 +112,22 @@ fun SettingsScreen(data: AppData, model: AppModel) {
         }
         Section("Safety") {
             RowGroup(listOfNotNull(
-                { SwitchRow(Icons.Filled.Lock, "Lock with fingerprint", null, isLockOn) { if (it) nav.open(CreatePin()) else model.lock.turnOff() } },
-                if (!isLockOn) null else ({ SettingRow(Icons.Filled.Password, "Change PIN") { nav.open(CreatePin(isChange = true)) } }),
+                { SwitchRow(Lucide.Lock, "Lock with fingerprint", null, isLockOn) { if (it) nav.open(CreatePin()) else model.lock.turnOff() } },
+                if (!isLockOn) null else ({ SettingRow(Lucide.Backspace, "Change PIN") { nav.open(CreatePin(isChange = true)) } }),
                 {
                     val last = data.settings.lastBackup
-                    SettingRow(Icons.Filled.Backup, "Back up", value = if (last > 0) last.toDateTime().toLocalDate().dayMonth else "Never") { nav.open(Backup) }
+                    SettingRow(Lucide.CloudUpload, "Back up", value = if (last > 0) last.toDateTime().toLocalDate().dayMonth else "Never") { nav.open(Backup) }
                 },
-                { SettingRow(Icons.Filled.TableChart, "Export to a spreadsheet", value = "CSV") { sheet = SettingsSheet.Export } },
+                { SettingRow(Lucide.Download, "Export to a spreadsheet", value = "CSV") { sheet = SettingsSheet.Export } },
             ))
         }
         Section("About") {
             RowGroup(listOf(
-                { SettingRow(Icons.Filled.Email, "Send feedback") { sendFeedback(context, model) } },
-                { SettingRow(Icons.Filled.Share, "Share or rate the app") { sheet = SettingsSheet.Share } },
+                { SettingRow(Lucide.Message, "Send feedback") { sendFeedback(context, model) } },
+                { SettingRow(Lucide.Star, "Share or rate the app") { sheet = SettingsSheet.Share } },
             ))
         }
-        Txt("Version ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), 12, color = palette.muted, align = TextAlign.Center)
+        Txt("Version ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), 12, 500, palette.muted, TextAlign.Center)
     }
     val close = { sheet = null }
     when (sheet) {
@@ -154,12 +141,6 @@ fun SettingsScreen(data: AppData, model: AppModel) {
         }
         null -> Unit
     }
-}
-
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    SectionTitle(title, Modifier.padding(start = 4.dp), 14, palette.muted)
-    content()
 }
 
 private fun sendFeedback(context: Context, model: AppModel) = context.tryOpen(
@@ -198,16 +179,16 @@ fun CurrencySheet(current: CurrencyClass, onDismiss: () -> Unit, onPick: (Curren
     Sheet("Choose currency", onDismiss, scrolls = false, bottom = {
         BigButton("Use ${chosen.currencyDisplayName.lowercase().replaceFirstChar { it.uppercase() }}", Modifier.fillMaxWidth()) { onPick(chosen); onDismiss() }
     }) {
-        Field("Search", search, "Country or code") { search = it }
+        Field("Search", search, "Country or code", showLabel = false) { search = it }
         val text = search.trim()
         val shown = all.filter {
             it.countryName.contains(text, true) || it.currencyCode.contains(text, true) || it.currencyDisplayName.contains(text, true)
         }
-        if (shown.isEmpty()) Txt("No currency for “$text”", color = palette.muted)
-        LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 340.dp).clip(RoundedCornerShape(20.dp))) {
+        if (shown.isEmpty()) Txt("No currency for “$text”", weight = 500, color = palette.muted)
+        LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 340.dp).card()) {
             items(shown, key = { it.countryName }) {
                 val sign = if (it.currencySymbol == it.currencyCode) it.currencyCode else "${it.currencySymbol} ${it.currencyCode}"
-                RadioRow(it.countryName, null, it.countryName == chosen.countryName, trailing = sign) { chosen = it }
+                RadioRow(it.countryName, null, it.countryName == chosen.countryName, { Text(it.flag, fontSize = 20.sp) }, sign) { chosen = it }
             }
         }
     }
@@ -232,16 +213,15 @@ private fun ExportSheet(data: AppData, model: AppModel, onClose: () -> Unit) {
         }
         isInRange && (categories.isEmpty() || it.transaction.categoryId in categories) && (accounts.isEmpty() || it.transaction.bankAccountId in accounts)
     }
-    Sheet("Export to a spreadsheet", onClose, 16.dp, bottom = {
+    Sheet("Export to a spreadsheet", onClose, "Makes a CSV file that opens in Excel or Google Sheets.", bottom = {
         val count = if (list.size == 1) "1 transaction" else "${list.size} transactions"
         BigButton(if (list.isEmpty()) "Nothing to export" else "Export $count", Modifier.fillMaxWidth(), enabled = list.isNotEmpty()) {
             model.launch { shareCsv(context, list) }
             onClose()
         }
     }) {
-        Txt("Makes a CSV file that opens in Excel or Google Sheets.", size = 14, weight = 500, color = palette.muted)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Txt("Which months", Modifier.padding(start = 4.dp), 14, color = palette.muted)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FieldLabel("Which months")
             ChoiceRow(
                 listOf(ExportMonths.Month to data.period.label(data.today), ExportMonths.Year to "This year", ExportMonths.Everything to "Everything"), months
             ) { months = it }
@@ -249,11 +229,11 @@ private fun ExportSheet(data: AppData, model: AppModel, onClose: () -> Unit) {
         RowGroup(listOf(
             {
                 val value = if (categories.isEmpty()) "All ${data.categories.size}" else "${categories.size} chosen"
-                SettingRow(Icons.Outlined.Category, "Categories", value = value) { picking = ExportPick.Categories }
+                SettingRow(Lucide.Shapes, "Categories", value = value) { picking = ExportPick.Categories }
             },
             {
                 val value = if (accounts.isEmpty()) "All ${data.accounts.size}" else "${accounts.size} chosen"
-                SettingRow(Icons.Filled.AccountBalance, "Accounts", value = value) { picking = ExportPick.Accounts }
+                SettingRow(Lucide.Bank, "Accounts", value = value) { picking = ExportPick.Accounts }
             },
         ))
     }

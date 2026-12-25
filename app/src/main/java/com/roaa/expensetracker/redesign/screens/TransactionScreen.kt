@@ -8,16 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.roaa.expensetracker.database.relations.TransactionWithDetails
@@ -52,19 +45,21 @@ import com.roaa.expensetracker.redesign.ui.Amount
 import com.roaa.expensetracker.redesign.ui.AmountSheet
 import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.ButtonKind
+import com.roaa.expensetracker.redesign.ui.CardShape
 import com.roaa.expensetracker.redesign.ui.CategorySheet
 import com.roaa.expensetracker.redesign.ui.ConfirmDialog
 import com.roaa.expensetracker.redesign.ui.DateDialog
 import com.roaa.expensetracker.redesign.ui.IconTile
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.PickSheet
 import com.roaa.expensetracker.redesign.ui.RoundButton
 import com.roaa.expensetracker.redesign.ui.RowGroup
-import com.roaa.expensetracker.redesign.ui.SectionTitle
 import com.roaa.expensetracker.redesign.ui.SettingRow
 import com.roaa.expensetracker.redesign.ui.Sheet
 import com.roaa.expensetracker.redesign.ui.SubScreen
 import com.roaa.expensetracker.redesign.ui.SwitchRow
 import com.roaa.expensetracker.redesign.ui.TextSheet
+import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.label
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
@@ -92,20 +87,20 @@ fun TransactionScreen(data: AppData, model: AppModel, id: Long) {
         }
     }
 
-    SubScreen(kind.replaceFirstChar { it.uppercase() }, nav::back, spacing = 16.dp, actions = {
-        RoundButton(Icons.Filled.Delete, "Delete") { editing = Editing.Delete }
-        RoundButton(Icons.Filled.Edit, "Edit") { editing = Editing.Menu }
+    SubScreen(kind.replaceFirstChar { it.uppercase() }, nav::back, actions = {
+        RoundButton(Lucide.Trash, "Delete") { editing = Editing.Delete }
+        RoundButton(Lucide.Pencil, "Edit") { editing = Editing.Menu }
     }) {
         Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-            IconTile(item.category.categoryIconNumber, 72.dp)
-            Amount(money.format(transaction.amount, !item.isExpense), size = 56, color = if (item.isExpense) palette.text else palette.income)
-            SectionTitle(item.title, size = 20)
+            IconTile(item.category.categoryIconNumber, isLarge = true)
+            Amount(money.format(transaction.amount, !item.isExpense), size = 34, color = if (item.isExpense) palette.text else palette.income)
+            Txt(item.title, Modifier.semantics { heading() }, 20, align = TextAlign.Center)
         }
         RowGroup(listOf(
-            { SettingRow(Icons.Outlined.Category, "Category", value = item.category.categoryName) { editing = Editing.Category } },
-            { SettingRow(Icons.Outlined.DateRange, "Date", value = transaction.dateWithTime.toDateTime().withTime()) { editing = Editing.Date } },
+            { SettingRow(Lucide.Shapes, "Category", value = item.category.categoryName) { editing = Editing.Category } },
+            { SettingRow(Lucide.CalendarDays, "Date", value = transaction.dateWithTime.toDateTime().withTime()) { editing = Editing.Date } },
             {
-                SettingRow(Icons.Filled.CreditCard, if (item.isExpense) "Paid with" else "Paid into", value = item.BankAccount.bankName) {
+                SettingRow(Lucide.Card, if (item.isExpense) "Paid with" else "Paid into", value = item.BankAccount.bankName) {
                     editing = Editing.Account
                 }
             },
@@ -113,7 +108,7 @@ fun TransactionScreen(data: AppData, model: AppModel, id: Long) {
         RowGroup(listOfNotNull(
             {
                 val sub = if (bill == null) "Add it again every week or month" else "${Repeat.valueOf(bill.repeats).label}, in Bills"
-                SwitchRow(Icons.Filled.Autorenew, "Repeat this", sub, bill != null) { on ->
+                SwitchRow(Lucide.Repeat, "Repeat this", sub, bill != null) { on ->
                     if (on) editing = Editing.Repeat else if (bill != null) model.launch {
                         model.actions.delete(bill)
                         model.show("${bill.name} no longer repeats") { model.actions.save(bill) }
@@ -122,11 +117,11 @@ fun TransactionScreen(data: AppData, model: AppModel, id: Long) {
             },
             if (!item.isExpense) null else ({
                 SwitchRow(
-                    Icons.Outlined.AccountBalanceWallet, "Leave out of budget", "For money you will get back", !transaction.includeInRespectiveBudget
+                    Lucide.Wallet, "Leave out of budget", "For money you will get back", !transaction.includeInRespectiveBudget
                 ) { update(transaction.copy(includeInRespectiveBudget = !it)) }
             }),
             {
-                SettingRow(Icons.Filled.PhotoCamera, if (extra.receiptPath == null) "Add a receipt photo" else "Receipt photo") {
+                SettingRow(Lucide.Camera, if (extra.receiptPath == null) "Add a receipt photo" else "Receipt photo") {
                     if (extra.receiptPath == null) photo.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) else editing = Editing.Receipt
                 }
             },
@@ -168,14 +163,14 @@ fun TransactionScreen(data: AppData, model: AppModel, id: Long) {
                 }
                 close()
             }
-        }) { AsyncImage(extra.receiptPath, "Receipt", Modifier.fillMaxWidth().heightIn(max = 480.dp).clip(RoundedCornerShape(20.dp))) }
+        }) { AsyncImage(extra.receiptPath, "Receipt", Modifier.fillMaxWidth().heightIn(max = 480.dp).clip(CardShape)) }
         Editing.Delete -> {
             val period = Period.containing(item.day, data.settings.monthStartDay)
             val effect = if (!item.isCounted || data.budgetFor(period) == null) ""
             else " Your ${period.label(data.today)} budget goes back up by the same amount."
             val amount = money.format(transaction.amount)
             ConfirmDialog(
-                Icons.Filled.Delete, "Delete this $kind?", "${item.title}, $amount.$effect", "Delete", "Keep it", true, {
+                Lucide.Trash, "Delete this $kind?", "${item.title}, $amount.$effect", "Delete", "Keep it", true, {
                     model.launch {
                         model.actions.delete(transaction)
                         model.show("${item.title} deleted") { model.actions.restore(transaction, data.transactionExtras[id]) }

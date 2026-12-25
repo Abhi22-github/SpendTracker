@@ -4,7 +4,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavController
 import kotlinx.serialization.Serializable
 
-enum class Tab { Home, Calendar, Budget, Insights }
+enum class Tab { Home, Budget, Insights }
 
 @Serializable sealed interface Route
 
@@ -16,7 +16,7 @@ enum class Tab { Home, Calendar, Budget, Insights }
 /** [isChange] asks for the old PIN first. */
 @Serializable data class CreatePin(val isChange: Boolean = false) : Route
 
-/** The four tabs. */
+/** The three tabs. */
 @Serializable data object Main : Route
 
 @Serializable data class Add(val categoryId: Long = 0, val accountId: Long = 0, val day: Long = 0) : Route

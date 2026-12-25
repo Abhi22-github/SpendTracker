@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,16 +24,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Assessment
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,9 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -55,6 +49,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
@@ -63,6 +58,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import com.roaa.expensetracker.redesign.data.AppData
+import com.roaa.expensetracker.redesign.data.INSIGHTS_CALENDAR
 import com.roaa.expensetracker.redesign.logic.Period
 import com.roaa.expensetracker.redesign.screens.AccountDetailScreen
 import com.roaa.expensetracker.redesign.screens.AccountsScreen
@@ -70,7 +66,6 @@ import com.roaa.expensetracker.redesign.screens.AddScreen
 import com.roaa.expensetracker.redesign.screens.BackupScreen
 import com.roaa.expensetracker.redesign.screens.BillsScreen
 import com.roaa.expensetracker.redesign.screens.BudgetTab
-import com.roaa.expensetracker.redesign.screens.CalendarTab
 import com.roaa.expensetracker.redesign.screens.CategoriesScreen
 import com.roaa.expensetracker.redesign.screens.CategoryDetailScreen
 import com.roaa.expensetracker.redesign.screens.CreatePinScreen
@@ -93,16 +88,21 @@ import com.roaa.expensetracker.redesign.screens.TransactionScreen
 import com.roaa.expensetracker.redesign.screens.WelcomeScreen
 import com.roaa.expensetracker.redesign.system.Notifier
 import com.roaa.expensetracker.redesign.ui.BarHeight
+import com.roaa.expensetracker.redesign.ui.CardShape
+import com.roaa.expensetracker.redesign.ui.Fade
+import com.roaa.expensetracker.redesign.ui.FieldShape
 import com.roaa.expensetracker.redesign.ui.LocalMoney
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.RoundButton
 import com.roaa.expensetracker.redesign.ui.SidePadding
 import com.roaa.expensetracker.redesign.ui.TabHeader
 import com.roaa.expensetracker.redesign.ui.Txt
-import com.roaa.expensetracker.redesign.ui.bottomGap
+import com.roaa.expensetracker.redesign.ui.barGap
 import com.roaa.expensetracker.redesign.ui.label
 import com.roaa.expensetracker.redesign.ui.palette
-import kotlinx.coroutines.delay
+import com.roaa.expensetracker.redesign.ui.plusShadow
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 
 /** The whole app: the lock, the screens and the message bar above them. */
 @Composable
@@ -155,6 +155,7 @@ private fun OpenFromOutside(model: AppModel, nav: Nav, isReady: Boolean) {
             Notifier.SCREEN_INSIGHTS -> {
                 // The summary is about the month that just ended
                 model.month.value = model.data.value?.period?.month?.minusMonths(1)
+                model.set(INSIGHTS_CALENDAR, false)
                 model.tab.value = Tab.Insights
             }
         }
@@ -197,10 +198,9 @@ private fun WithData(model: AppModel, content: @Composable (AppData) -> Unit) {
 
 private val Tab.icon: ImageVector
     get() = when (this) {
-        Tab.Home -> Icons.Filled.Home
-        Tab.Calendar -> Icons.Outlined.DateRange
-        Tab.Budget -> Icons.Outlined.AccountBalanceWallet
-        Tab.Insights -> Icons.Outlined.Assessment
+        Tab.Home -> Lucide.Home
+        Tab.Budget -> Lucide.Wallet
+        Tab.Insights -> Lucide.Chart
     }
 
 @Composable
@@ -213,53 +213,51 @@ private fun Tabs(model: AppModel) {
     Box(Modifier.fillMaxSize().background(palette.background)) {
         val loaded = data
         if (loaded == null) {
-            Box(Modifier.statusBarsPadding().padding(horizontal = SidePadding).padding(top = 12.dp)) {
+            Box(Modifier.statusBarsPadding().padding(horizontal = SidePadding).padding(top = 16.dp)) {
                 val today = LocalDate.now()
-                TabHeader(Period.containing(today, 1).label(today)) { RoundButton(Icons.Outlined.Settings, "Settings") { nav.open(SettingsHome) } }
+                TabHeader(Period.containing(today, 1).label(today)) { RoundButton(Lucide.Settings, "Settings") { nav.open(SettingsHome) } }
             }
             HomeLoading()
         } else states.SaveableStateProvider(tab) {
             when (tab) {
                 Tab.Home -> HomeTab(loaded, model)
-                Tab.Calendar -> CalendarTab(loaded, model)
                 Tab.Budget -> BudgetTab(loaded)
                 Tab.Insights -> InsightsTab(loaded, model)
             }
         }
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(130.dp)
-                .background(Brush.verticalGradient(0f to palette.background.copy(alpha = 0f), 0.62f to palette.background))
-        )
+        Fade(Modifier.align(Alignment.BottomCenter))
         BottomBar(tab, Modifier.align(Alignment.BottomCenter), { model.tab.value = it }) { nav.open(Add()) }
     }
 }
 
 @Composable
 private fun BottomBar(selected: Tab, modifier: Modifier, onSelect: (Tab) -> Unit, onAdd: () -> Unit) = Row(
-    modifier.fillMaxWidth().padding(start = SidePadding, end = SidePadding, bottom = bottomGap), Arrangement.spacedBy(8.dp), Alignment.CenterVertically
+    modifier.padding(start = SidePadding, end = SidePadding, bottom = barGap), Arrangement.spacedBy(12.dp), Alignment.CenterVertically
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    // Narrower than in the design only where the screen has no space for it
     Row(
-        Modifier.weight(1f).shadow(12.dp, shape, ambientColor = palette.shadow, spotColor = palette.shadow).heightIn(min = BarHeight)
-            .background(palette.bar, shape).border(1.dp, palette.line, shape).padding(6.dp)
+        Modifier.weight(1f, fill = false).widthIn(max = 264.dp)
+            .dropShadow(CircleShape, Shadow(28.dp, palette.barShadow, offset = DpOffset(0.dp, 10.dp)))
+            .height(BarHeight).clip(CircleShape).background(palette.bar).border(1.dp, palette.barLine, CircleShape).padding(6.dp),
+        Arrangement.spacedBy(4.dp)
     ) {
         Tab.entries.forEach { tab ->
             val on = tab == selected
             val color = if (on) palette.onSoft else palette.muted
             Column(
-                Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(22.dp)).background(if (on) palette.soft else Color.Transparent)
+                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if (on) palette.soft else Color.Transparent)
                     .selectable(on, role = Role.Tab) { onSelect(tab) },
-                Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
+                Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
             ) {
                 Icon(tab.icon, null, Modifier.size(22.dp), color)
-                Txt(tab.name, size = 11, weight = 700, color = color, maxLines = 1)
+                Txt(tab.name, size = 12, weight = if (on) 700 else 500, color = color, maxLines = 1)
             }
         }
     }
     Box(
-        Modifier.shadow(12.dp, CircleShape, ambientColor = palette.shadow, spotColor = palette.shadow).size(BarHeight)
-            .background(palette.orange, CircleShape).clip(CircleShape).clickable(role = Role.Button, onClick = onAdd), Alignment.Center
-    ) { Icon(Icons.Filled.Add, "Add transaction", Modifier.size(30.dp), palette.onOrange) }
+        Modifier.plusShadow(CardShape).size(BarHeight).clip(CardShape).background(palette.orange).clickable(role = Role.Button, onClick = onAdd),
+        Alignment.Center
+    ) { Icon(Lucide.Plus, "Add transaction", Modifier.size(24.dp), palette.onOrange) }
 }
 
 private const val MESSAGE_MILLIS = 5_000L
@@ -278,16 +276,16 @@ private fun MessageBar(model: AppModel, modifier: Modifier) {
         // Keeps its text while it fades out
         val shown = remember { model.message.value }.let { message ?: it } ?: return@AnimatedVisibility
         Row(
-            Modifier.imePadding().padding(horizontal = SidePadding).padding(bottom = bottomGap + BarHeight + 12.dp).fillMaxWidth()
-                .background(palette.snackbar, RoundedCornerShape(20.dp)).heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp)
+            Modifier.imePadding().padding(horizontal = SidePadding).padding(bottom = barGap + BarHeight + 12.dp).fillMaxWidth()
+                .background(palette.snackbar, FieldShape).heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Txt(shown.text, Modifier.weight(1f).padding(vertical = 12.dp), 14, color = palette.onSnackbar, maxLines = 2)
+            Txt(shown.text, Modifier.weight(1f).padding(vertical = 12.dp), 13, 500, color = palette.onSnackbar, maxLines = 2)
             if (shown.undo != null) Box(
-                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { model.undo(shown) }.padding(horizontal = 16.dp),
+                Modifier.heightIn(min = 44.dp).clip(FieldShape).clickable(role = Role.Button) { model.undo(shown) }.padding(horizontal = 12.dp),
                 Alignment.Center
-            ) { Txt("Undo", size = 14, weight = 700, color = palette.snackbarAction) }
+            ) { Txt("Undo", size = 13, color = palette.snackbarAction) }
         }
     }
 }

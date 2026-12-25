@@ -27,18 +27,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,15 +63,18 @@ import com.roaa.expensetracker.redesign.system.AppLock
 import com.roaa.expensetracker.redesign.system.eraseAndRestart
 import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.ButtonKind
+import com.roaa.expensetracker.redesign.ui.CircleIcon
 import com.roaa.expensetracker.redesign.ui.ConfirmDialog
-import com.roaa.expensetracker.redesign.ui.FlowerIcon
+import com.roaa.expensetracker.redesign.ui.FieldShape
 import com.roaa.expensetracker.redesign.ui.Keypad
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.RoundButton
 import com.roaa.expensetracker.redesign.ui.RowGroup
 import com.roaa.expensetracker.redesign.ui.SettingRow
 import com.roaa.expensetracker.redesign.ui.SidePadding
 import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.bottomGap
+import com.roaa.expensetracker.redesign.ui.card
 import com.roaa.expensetracker.redesign.ui.palette
 import kotlinx.coroutines.delay
 
@@ -106,7 +103,7 @@ fun LockFlow(lock: AppLock) {
 private const val LOGO_SCALE = 1.25f
 
 @Composable
-private fun AppIcon(size: Int) = Box(Modifier.size(size.dp).clip(RoundedCornerShape(28)).background(palette.orange), Alignment.Center) {
+private fun AppIcon(size: Int) = Box(Modifier.size(size.dp).clip(FieldShape).background(palette.orange), Alignment.Center) {
     Image(painterResource(R.drawable.app_icon), null, Modifier.requiredSize((size * LOGO_SCALE).dp))
 }
 
@@ -120,16 +117,16 @@ private fun FingerprintScreen(onUnlock: () -> Unit, onUsePin: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.weight(1f))
-        AppIcon(72)
-        Txt("Expense Tracker is locked", Modifier.padding(top = 12.dp, bottom = 8.dp).semantics { heading() }, 20, 700, align = TextAlign.Center)
+        AppIcon(56)
+        Txt("Expense Tracker is locked", Modifier.padding(vertical = 12.dp).semantics { heading() }, 20, align = TextAlign.Center)
         Txt("Your spending stays private on this phone.", weight = 500, color = palette.muted, align = TextAlign.Center)
         Spacer(Modifier.weight(1f))
         Box(
-            Modifier.size(128.dp).clip(RoundedCornerShape(44.dp)).background(palette.card).clickable(role = Role.Button) { round++ }, Alignment.Center
-        ) { Icon(Icons.Filled.Fingerprint, "Unlock with fingerprint", Modifier.size(64.dp), palette.orange) }
-        Txt("Touch the sensor to unlock", Modifier.padding(top = 16.dp), 14, color = palette.muted)
+            Modifier.size(128.dp).card().clickable(role = Role.Button) { round++ }, Alignment.Center
+        ) { Icon(Lucide.Fingerprint, "Unlock with fingerprint", Modifier.size(56.dp), palette.orange) }
+        Txt("Touch the sensor to unlock", Modifier.padding(top = 16.dp), 13, 500, palette.muted)
         Spacer(Modifier.weight(1f))
-        BigButton("Use PIN instead", Modifier.fillMaxWidth(), ButtonKind.Second, height = 48.dp, radius = 24.dp, size = 14, onClick = onUsePin)
+        BigButton("Use PIN instead", Modifier.fillMaxWidth(), ButtonKind.Second, onClick = onUsePin)
     }
 }
 
@@ -180,33 +177,33 @@ private fun PinPad(
     title: String, sub: String?, pin: String, message: String, isEnabled: Boolean = true, onBack: (() -> Unit)? = null, showIcon: Boolean = false,
     below: (@Composable () -> Unit)? = null, onKey: (Char) -> Unit
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(palette.background)) {
-    val keyHeight = if (maxHeight < 740.dp) 56.dp else 72.dp
+    val keyHeight = if (maxHeight < 740.dp) 48.dp else 56.dp
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = SidePadding).padding(top = 12.dp, bottom = bottomGap),
+        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = SidePadding).padding(top = 16.dp, bottom = bottomGap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (onBack != null) RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", Modifier.align(Alignment.Start), onBack)
+        if (onBack != null) RoundButton(Lucide.Back, "Back", Modifier.align(Alignment.Start).offset(x = (-12).dp), onBack)
         Column(Modifier.weight(1f), Arrangement.Center, Alignment.CenterHorizontally) {
             if (showIcon) AppIcon(56)
-            Txt(title, Modifier.padding(top = 16.dp).semantics { heading() }, 28, 700, align = TextAlign.Center)
-            if (sub != null) Txt(sub, Modifier.padding(top = 4.dp), weight = 500, color = palette.muted, align = TextAlign.Center)
+            Txt(title, Modifier.padding(top = 16.dp).semantics { heading() }, 24, align = TextAlign.Center)
+            if (sub != null) Txt(sub, Modifier.padding(top = 8.dp), weight = 500, color = palette.muted, align = TextAlign.Center)
             Row(
-                Modifier.padding(vertical = 24.dp).semantics { contentDescription = "${pin.length} of ${AppLock.PIN_LENGTH} digits" },
+                Modifier.padding(top = 24.dp, bottom = 16.dp).semantics { contentDescription = "${pin.length} of ${AppLock.PIN_LENGTH} digits" },
                 Arrangement.spacedBy(16.dp)
             ) {
                 repeat(AppLock.PIN_LENGTH) {
                     val isFilled = it < pin.length
                     Box(
-                        Modifier.size(16.dp).background(if (isFilled) palette.orange else palette.background, CircleShape)
+                        Modifier.size(18.dp).background(if (isFilled) palette.orange else palette.background, CircleShape)
                             .border(2.dp, if (isFilled) palette.orange else palette.muted, CircleShape)
                     )
                 }
             }
             Txt(
-                message, Modifier.heightIn(min = 20.dp).semantics { liveRegion = LiveRegionMode.Polite }, 14, 700, palette.error, TextAlign.Center
+                message, Modifier.heightIn(min = 24.dp).semantics { liveRegion = LiveRegionMode.Polite }, 13, 600, palette.error, TextAlign.Center
             )
         }
-        Keypad(keyHeight, hasDot = false, isEnabled, onKey)
+        Keypad(hasDot = false, keyHeight, isEnabled, onKey)
         if (below != null) Box(Modifier.padding(top = 16.dp)) { below() }
     }
 }
@@ -234,7 +231,7 @@ private fun EnterPin(
         else -> ""
     }
     PinPad(title, null, pin, message, wait == 0, onBack, onBack == null, below = if (onForgot == null) null else ({
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             if (onFingerprint != null) BigButton("Use fingerprint", Modifier.weight(1f), ButtonKind.Quiet, onClick = onFingerprint)
             BigButton("Forgot PIN?", Modifier.weight(1f), ButtonKind.Quiet, onClick = onForgot)
         }
@@ -296,24 +293,24 @@ private fun ForgotPin(onBack: () -> Unit, onProved: () -> Unit) {
     var isAsking by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(StartActivityForResult()) { if (it.resultCode == Activity.RESULT_OK) onProved() }
     Column(
-        Modifier.fillMaxSize().background(palette.background).statusBarsPadding().padding(horizontal = SidePadding).padding(top = 12.dp, bottom = bottomGap)
+        Modifier.fillMaxSize().background(palette.background).statusBarsPadding().padding(horizontal = SidePadding).padding(top = 16.dp, bottom = bottomGap)
     ) {
-        RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack)
+        RoundButton(Lucide.Back, "Back", Modifier.offset(x = (-12).dp), onBack)
         Column(Modifier.weight(1f), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            FlowerIcon(Icons.Filled.Lock, 120.dp, 48.dp)
-            Txt("Forgot your PIN?", Modifier.semantics { heading() }, 28, 700, align = TextAlign.Center)
+            CircleIcon(Lucide.Lock)
+            Txt("Forgot your PIN?", Modifier.semantics { heading() }, 24, align = TextAlign.Center)
             Txt(
                 "Unlock with the same screen lock you use for this phone, then choose a new PIN.", weight = 500, color = palette.muted,
                 align = TextAlign.Center
             )
-            RowGroup(listOf { SettingRow(Icons.Filled.Check, "Your expenses stay", "Only the PIN changes", onClick = null) })
+            RowGroup(listOf { SettingRow(Lucide.Check, "Your expenses stay", "Only the PIN changes", onClick = null) })
         }
         val intent = if (keyguard.isDeviceSecure) keyguard.createConfirmDeviceCredentialIntent("Forgot your PIN?", "Unlock to choose a new one") else null
         BigButton("Use phone lock", Modifier.fillMaxWidth(), enabled = intent != null) { if (intent != null) ask.launch(intent) }
         BigButton("My phone has no screen lock", Modifier.fillMaxWidth().padding(top = 8.dp), ButtonKind.Quiet) { isAsking = true }
     }
     if (isAsking) ConfirmDialog(
-        Icons.Filled.Delete, "Erase everything and start again?",
+        Lucide.Trash, "Erase everything and start again?",
         "Without a phone lock, this is the only way in. You can restore a backup afterwards if you made one.", "Erase and start again", "Cancel", true,
         { activity?.let(::eraseAndRestart) }
     ) { isAsking = false }

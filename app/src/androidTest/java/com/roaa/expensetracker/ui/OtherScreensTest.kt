@@ -106,6 +106,20 @@ class OtherScreensTest : AppTest() {
     }
 
     @Test
+    fun insightsRemembersItsSideUntilTheSummaryOpens() {
+        seed(1, "40", "Lunch")
+        launch()
+        click("Insights")
+        click("Calendar")
+        see("Lunch")
+        click("Home")
+        click("Insights")
+        see("Lunch")
+        launch { putExtra(Notifier.EXTRA_SCREEN, Notifier.SCREEN_INSIGHTS) }
+        see("Not enough to compare")
+    }
+
+    @Test
     fun budgetAlertOpensTheBudget() {
         seedBudget("1000")
         launch { putExtra(Notifier.EXTRA_SCREEN, Notifier.SCREEN_BUDGET) }

@@ -9,6 +9,7 @@ import com.roaa.expensetracker.model.uiDataModels.CurrencyClass
 import com.roaa.expensetracker.redesign.data.AppActions
 import com.roaa.expensetracker.redesign.data.AppData
 import com.roaa.expensetracker.redesign.data.AppDataSource
+import com.roaa.expensetracker.redesign.data.INSIGHTS_CALENDAR
 import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import com.roaa.expensetracker.redesign.logic.Money
 import com.roaa.expensetracker.redesign.system.AppLock
@@ -57,7 +58,10 @@ class AppModel @Inject constructor(
     val themeMode = prefs.getThemeValue(THEME_MODE)
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM.toString())
 
-    /** Month shown on Calendar and Insights. Null means the current one. */
+    /** Which side of Insights is open. */
+    val showCalendar = prefs.getBooleanValue(INSIGHTS_CALENDAR).stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Month shown on both sides of Insights. Null means the current one. */
     val month = MutableStateFlow<YearMonth?>(null)
 
     val tab = MutableStateFlow(Tab.Home)

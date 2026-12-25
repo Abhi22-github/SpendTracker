@@ -1,13 +1,6 @@
 package com.roaa.expensetracker.redesign.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.filled.Directions
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,9 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.redesign.AppModel
 import com.roaa.expensetracker.redesign.LocalNav
@@ -30,12 +21,12 @@ import com.roaa.expensetracker.redesign.ui.AmountSheet
 import com.roaa.expensetracker.redesign.ui.BigAmount
 import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.IconTile
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.PickSheet
 import com.roaa.expensetracker.redesign.ui.RowGroup
-import com.roaa.expensetracker.redesign.ui.SectionTitle
+import com.roaa.expensetracker.redesign.ui.Section
 import com.roaa.expensetracker.redesign.ui.SettingRow
 import com.roaa.expensetracker.redesign.ui.SubScreen
-import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.dayMonth
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
@@ -82,33 +73,27 @@ fun EditBudgetScreen(data: AppData, model: AppModel) {
     }) {
         BigAmount("Monthly budget", amount, amount?.let { "${money.format(dailyAmount(it, period.days))} a day" }) { amount = it }
         RowGroup(listOf(
-            { SettingRow(Icons.Outlined.DateRange, "Period", value = period.range()) { picking = BudgetPick.Start } },
+            { SettingRow(Lucide.CalendarDays, "Period", value = period.range()) { picking = BudgetPick.Start } },
             {
                 val goal = data.goals.firstOrNull { it.id == goalId }
-                SettingRow(Icons.Filled.Directions, "Leftover money", value = if (goal == null) "Leave it" else "Move to ${goal.name}") {
+                SettingRow(Lucide.PiggyBank, "Leftover money", value = if (goal == null) "Leave it" else "Move to ${goal.name}") {
                     picking = BudgetPick.Leftover
                 }
             },
-            { SettingRow(Icons.Filled.Notifications, "Alert me", value = alertOptions.firstOrNull { it.first == alert }?.second) { picking = BudgetPick.Alert } },
+            { SettingRow(Lucide.Bell, "Alert me", value = alertOptions.firstOrNull { it.first == alert }?.second) { picking = BudgetPick.Alert } },
         ))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val expense = data.categories.filter { it.categoryType == EXPENSE }
-            val sum = expense.sumOf { limits[it.categoryId] ?: BigDecimal.ZERO }
-            val isTooMuch = amount?.let { sum > it } == true
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle("Category limits", Modifier.weight(1f))
-                if (sum.signum() > 0) Txt(
-                    "Adds up to ${money.format(sum)}" + if (isTooMuch) ", over budget" else "", size = 12,
-                    color = if (isTooMuch) palette.close else palette.muted
-                )
-            }
+        val expense = data.categories.filter { it.categoryType == EXPENSE }
+        val sum = expense.sumOf { limits[it.categoryId] ?: BigDecimal.ZERO }
+        val isTooMuch = amount?.let { sum > it } == true
+        val total = if (sum.signum() > 0) "Adds up to ${money.format(sum)}" + if (isTooMuch) ", over budget" else "" else null
+        Section("Category limits", total, if (isTooMuch) palette.close else palette.muted) {
             // The order stays put while limits are typed
             val sorted = remember(data.categories) { expense.sortedByDescending { oldLimits[it.categoryId] ?: BigDecimal.ZERO } }
             RowGroup(sorted.map { category ->
                 {
                     SettingRow(
                         null, category.categoryName, value = limits[category.categoryId]?.let { money.format(it) } ?: "No limit",
-                        leading = { IconTile(category.categoryIconNumber, 36.dp) }
+                        leading = { IconTile(category.categoryIconNumber) }
                     ) { limitOf = category }
                 }
             })

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,8 +33,8 @@ import com.roaa.expensetracker.redesign.ui.ButtonKind
 import com.roaa.expensetracker.redesign.ui.CategorySheet
 import com.roaa.expensetracker.redesign.ui.EmptyState
 import com.roaa.expensetracker.redesign.ui.IconTile
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.Panel
-import com.roaa.expensetracker.redesign.ui.SidePadding
 import com.roaa.expensetracker.redesign.ui.SmallButton
 import com.roaa.expensetracker.redesign.ui.SubHeader
 import com.roaa.expensetracker.redesign.ui.SubScreen
@@ -55,11 +53,11 @@ fun ReviewScreen(data: AppData, model: AppModel, change: Long) {
     val money = money
     val list = data.pending
     if (list.isEmpty()) return Column(
-        Modifier.fillMaxSize().background(palette.background).statusBarsPadding().padding(horizontal = SidePadding)
+        Modifier.fillMaxSize().background(palette.background).statusBarsPadding().padding(top = 16.dp)
     ) {
         SubHeader("Check new expenses", nav::back)
         EmptyState(
-            Icons.Filled.Check, "All checked", "When your bank sends a message about a payment, it waits here for you.",
+            Lucide.Check, "All checked", "When your bank sends a message about a payment, it waits here for you.",
             "Back to Home", Modifier.weight(1f).padding(bottom = 96.dp), ButtonKind.Second
         ) { nav.home() }
     }
@@ -85,24 +83,24 @@ fun ReviewScreen(data: AppData, model: AppModel, change: Long) {
     }) {
         Txt("Found in your bank messages. Nothing is saved until you add it.", weight = 500, color = palette.muted)
         list.forEach { pending ->
-            Panel(padding = 12.dp, spacing = 10.dp) {
+            Panel(spacing = 12.dp) {
                 val category = data.category(pending.categoryId)
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Change category") { changing = pending },
                     Arrangement.spacedBy(12.dp), Alignment.CenterVertically
                 ) {
-                    IconTile(category?.categoryIconNumber ?: 0, 44.dp, icon = 24.dp)
+                    IconTile(category?.categoryIconNumber ?: 0)
                     Column(Modifier.weight(1f)) {
                         Txt(pending.shop, maxLines = 1)
-                        Txt("${category?.categoryName ?: "Other"}, suggested", size = 12, color = palette.muted, maxLines = 1)
+                        Txt("${category?.categoryName ?: "Other"}, suggested", size = 12, weight = 500, color = palette.muted, maxLines = 1)
                     }
                     Amount(money.format(pending.amount))
                 }
                 Box(Modifier.fillMaxWidth().background(palette.background, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Txt(pending.message, size = 12, color = palette.muted)
+                    Txt(pending.message, size = 12, weight = 500, color = palette.muted)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallButton("Skip", Modifier.weight(1f), ButtonKind.Grey) {
+                    SmallButton("Skip", Modifier.weight(1f)) {
                         model.launch {
                             model.actions.skipPending(pending.id)
                             model.show("${pending.shop} skipped") { model.actions.reopenPending(pending.id) }

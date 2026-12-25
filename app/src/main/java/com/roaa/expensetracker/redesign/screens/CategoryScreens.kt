@@ -7,13 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,21 +42,25 @@ import com.roaa.expensetracker.redesign.EditCategory
 import com.roaa.expensetracker.redesign.LocalNav
 import com.roaa.expensetracker.redesign.data.AppData
 import com.roaa.expensetracker.redesign.ui.AmountField
+import com.roaa.expensetracker.redesign.ui.BaseRow
 import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.ButtonKind
 import com.roaa.expensetracker.redesign.ui.ChoiceTile
 import com.roaa.expensetracker.redesign.ui.ConfirmDialog
 import com.roaa.expensetracker.redesign.ui.Field
+import com.roaa.expensetracker.redesign.ui.FieldLabel
 import com.roaa.expensetracker.redesign.ui.FloatingButton
 import com.roaa.expensetracker.redesign.ui.IconTile
 import com.roaa.expensetracker.redesign.ui.Line
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.QUESTION_ICON
 import com.roaa.expensetracker.redesign.ui.RoundButton
+import com.roaa.expensetracker.redesign.ui.RowArrow
 import com.roaa.expensetracker.redesign.ui.Segments
-import com.roaa.expensetracker.redesign.ui.SmallButton
 import com.roaa.expensetracker.redesign.ui.SubScreen
 import com.roaa.expensetracker.redesign.ui.TileGrid
 import com.roaa.expensetracker.redesign.ui.Txt
+import com.roaa.expensetracker.redesign.ui.card
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
 import com.roaa.expensetracker.redesign.ui.rememberLeave
@@ -71,7 +71,7 @@ import com.roaa.expensetracker.utilities.Constants.INCOME
 fun CategoriesScreen(data: AppData, model: AppModel) {
     val nav = LocalNav.current
     var type by rememberSaveable { mutableStateOf(EXPENSE) }
-    SubScreen("Categories", nav::back, spacing = 16.dp, floating = { FloatingButton("New") { nav.open(EditCategory(type = type)) } }) {
+    SubScreen("Categories", nav::back, spacing = 12.dp, floating = { FloatingButton("New category") { nav.open(EditCategory(type = type)) } }) {
         Segments(listOf(EXPENSE to "Expense", INCOME to "Income"), type, Modifier.fillMaxWidth()) { type = it }
         key(type) {
             SortableCategories(data, data.categories.filter { it.categoryType == type }) { ids -> model.launch { model.actions.saveOrder(ids) } }
@@ -95,14 +95,14 @@ private fun SortableCategories(data: AppData, saved: List<CategoryClass>, onOrde
         list = current.toMutableList().apply { add(to, removeAt(from)) }
         return true
     }
-    Column {
-        list.forEach { category ->
+    Column(Modifier.fillMaxWidth().card()) {
+        list.forEachIndexed { i, category ->
             val id = category.categoryId
             key(id) {
                 val isDragged = id == draggedId
                 Column(
                     Modifier.zIndex(if (isDragged) 1f else 0f).graphicsLayer { translationY = if (isDragged) offset else 0f }
-                        .background(if (isDragged) palette.card else palette.background)
+                        .background(palette.card)
                         .pointerInput(id) {
                             val drop = { draggedId = null; offset = 0f; onOrder(list.map { it.categoryId }) }
                             detectDragGesturesAfterLongPress(
@@ -118,21 +118,18 @@ private fun SortableCategories(data: AppData, saved: List<CategoryClass>, onOrde
                         }
                 ) {
                     val limit = data.limitOf(id)?.let { "${money.format(it)} limit" } ?: if (category.categoryType == EXPENSE) "No limit" else null
-                    Row(
-                        Modifier.fillMaxWidth().clickable { nav.open(CategoryDetail(id, data.period.key)) }.semantics {
+                    if (i > 0) Line(Modifier.padding(horizontal = 16.dp))
+                    BaseRow(
+                        category.categoryName, null, Modifier.clickable { nav.open(CategoryDetail(id, data.period.key)) }.semantics {
                             customActions = listOf(
                                 CustomAccessibilityAction("Move up") { move(id, -1).also { if (it) onOrder(list.map { c -> c.categoryId }) } },
                                 CustomAccessibilityAction("Move down") { move(id, 1).also { if (it) onOrder(list.map { c -> c.categoryId }) } },
                             )
-                        }.heightIn(min = 53.dp).padding(vertical = 8.dp),
-                        Arrangement.spacedBy(12.dp), Alignment.CenterVertically
+                        }, { IconTile(category.categoryIconNumber) }
                     ) {
-                        IconTile(category.categoryIconNumber, 36.dp)
-                        Txt(category.categoryName, Modifier.weight(1f), maxLines = 1)
-                        if (limit != null) Txt(limit, size = 14, color = palette.muted)
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), palette.muted)
+                        if (limit != null) Txt(limit, size = 13, weight = 500, color = palette.muted)
+                        RowArrow()
                     }
-                    Line()
                 }
             }
         }
@@ -161,7 +158,7 @@ fun EditCategoryScreen(data: AppData, model: AppModel, route: EditCategory) {
     val other = data.categories.firstOrNull { it.categoryType == type && it.categoryId != route.id && it.categoryName.startsWith("Other") }
 
     SubScreen(if (old == null) "New category" else "Edit category", leave, actions = {
-        if (old != null && other != null) RoundButton(Icons.Filled.Delete, "Delete") { isDeleting = true }
+        if (old != null && other != null) RoundButton(Lucide.Trash, "Delete") { isDeleting = true }
     }, bottom = {
         BigButton("Save", Modifier.fillMaxWidth(), enabled = name.isNotBlank() && !isTaken) {
             val category = CategoryClass(route.id, name.trim(), old?.categoryColorNumber ?: DEFAULT_COLOR, icon, type, true)
@@ -170,7 +167,7 @@ fun EditCategoryScreen(data: AppData, model: AppModel, route: EditCategory) {
         }
     }) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
-            IconTile(icon, 72.dp)
+            IconTile(icon, isLarge = true)
             Field(
                 "Name", name, "For example, Travel", Modifier.weight(1f), if (isTaken) "This name is already used" else null,
                 KeyboardOptions(KeyboardCapitalization.Sentences)
@@ -179,13 +176,11 @@ fun EditCategoryScreen(data: AppData, model: AppModel, route: EditCategory) {
         // What is filed under it has a type of its own, so an existing category keeps its type
         if (old == null) Segments(listOf(EXPENSE to "Expense", INCOME to "Income"), type, Modifier.fillMaxWidth()) { type = it }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Txt("Icon", Modifier.padding(start = 4.dp), 14, color = palette.muted)
+            FieldLabel("Icon")
             val all = IconState.entries.map { it.number }.filter { it != QUESTION_ICON }
             val few = all.take(FEW_ICONS).let { if (icon in it || icon == QUESTION_ICON) it else it.dropLast(1) + icon }
-            TileGrid(if (showsAll) all else few, 5) { ChoiceTile(it, 54.dp, it == icon, description = "Icon $it") { icon = it } }
-            SmallButton(
-                if (showsAll) "Show fewer" else "Show all ${all.size}", Modifier.align(Alignment.CenterHorizontally), ButtonKind.Quiet
-            ) { showsAll = !showsAll }
+            TileGrid(if (showsAll) all else few, 5, 8.dp) { ChoiceTile(it, it == icon, description = "Icon $it") { icon = it } }
+            BigButton(if (showsAll) "Show fewer" else "Show all ${all.size}", Modifier.fillMaxWidth(), ButtonKind.Second) { showsAll = !showsAll }
         }
         if (type == EXPENSE) AmountField("Monthly limit, optional", limit, emptyButton = "No limit") { limit = it }
     }
@@ -196,7 +191,7 @@ fun EditCategoryScreen(data: AppData, model: AppModel, route: EditCategory) {
             1 -> "Its transaction moves to ${other.categoryName}."
             else -> "Its $count transactions move to ${other.categoryName}."
         }
-        ConfirmDialog(Icons.Filled.Delete, "Delete ${old.categoryName}?", moved, "Delete", "Keep it", true, {
+        ConfirmDialog(Lucide.Trash, "Delete ${old.categoryName}?", moved, "Delete", "Keep it", true, {
             model.launch { model.actions.deleteCategory(old, other) }
             nav.backTo(Categories)
         }) { isDeleting = false }

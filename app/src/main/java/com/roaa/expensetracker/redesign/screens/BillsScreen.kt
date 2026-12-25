@@ -7,18 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -50,6 +41,7 @@ import com.roaa.expensetracker.redesign.system.REMIND_DAYS_BEFORE
 import com.roaa.expensetracker.redesign.ui.AccountSheet
 import com.roaa.expensetracker.redesign.ui.Amount
 import com.roaa.expensetracker.redesign.ui.AmountField
+import com.roaa.expensetracker.redesign.ui.BaseRow
 import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.ButtonKind
 import com.roaa.expensetracker.redesign.ui.CategorySheet
@@ -58,12 +50,14 @@ import com.roaa.expensetracker.redesign.ui.DateDialog
 import com.roaa.expensetracker.redesign.ui.DiscardDialog
 import com.roaa.expensetracker.redesign.ui.EmptyState
 import com.roaa.expensetracker.redesign.ui.Field
+import com.roaa.expensetracker.redesign.ui.FieldLabel
 import com.roaa.expensetracker.redesign.ui.FloatingButton
 import com.roaa.expensetracker.redesign.ui.IconTile
+import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.MAX_TEXT
 import com.roaa.expensetracker.redesign.ui.Panel
 import com.roaa.expensetracker.redesign.ui.RowGroup
-import com.roaa.expensetracker.redesign.ui.SectionTitle
+import com.roaa.expensetracker.redesign.ui.Section
 import com.roaa.expensetracker.redesign.ui.Segments
 import com.roaa.expensetracker.redesign.ui.SettingRow
 import com.roaa.expensetracker.redesign.ui.Sheet
@@ -88,28 +82,26 @@ fun BillsScreen(data: AppData, model: AppModel) {
     var isAdding by remember { mutableStateOf(false) }
     val setReminders = rememberReminderSwitch(model)
     val money = money
-    SubScreen("Bills", nav::back, spacing = 16.dp, floating = { FloatingButton("Add bill") { isAdding = true } }) {
+    SubScreen("Bills", nav::back, floating = { FloatingButton("Add bill") { isAdding = true } }) {
         if (data.bills.isEmpty()) EmptyState(
-            Icons.Filled.Autorenew, "No bills yet", "Add rent, EMIs and subscriptions once. The app reminds you before each one is due.",
+            Lucide.Repeat, "No bills yet", "Add rent, EMIs and subscriptions once. The app reminds you before each one is due.",
             modifier = Modifier.padding(vertical = 48.dp)
         ) else {
             Summary(data)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle("Coming up", Modifier.padding(start = 4.dp), 12, palette.muted)
+            Section("Coming up") {
                 RowGroup(data.bills.map { bill ->
                     {
                         // A paid bill comes back with a new date, which needs a fresh swipe state
                         key(bill.id, bill.nextDue) { BillRow(data, bill, { model.launch { markPaid(model, bill, money) } }) { editing = bill } }
                     }
                 })
-                Txt("Swipe a bill to mark it paid.", Modifier.padding(start = 4.dp), 12, color = palette.muted)
+                Txt("Swipe a bill to mark it paid.", Modifier.padding(horizontal = 4.dp), 12, 500, palette.muted)
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle("Reminders", Modifier.padding(start = 4.dp), 12, palette.muted)
+        Section("Reminders") {
             RowGroup(listOf {
                 SwitchRow(
-                    Icons.Filled.Notifications, "Remind me before a bill", "$REMIND_DAYS_BEFORE days before, at 9:00 AM",
+                    Lucide.Bell, "Remind me before a bill", "$REMIND_DAYS_BEFORE days before, at 9:00 AM",
                     data.settings.billReminders, onChange = setReminders
                 )
             })
@@ -128,19 +120,18 @@ private suspend fun markPaid(model: AppModel, bill: Bill, money: Money) {
 }
 
 @Composable
-private fun Summary(data: AppData) = Panel(color = palette.soft, padding = 20.dp) {
+private fun Summary(data: AppData) = Panel(spacing = 4.dp) {
     val period = data.billsPeriod
     val due = data.dueIn(period, EXPENSE)
     val income = data.dueIn(period, INCOME)
-    val color = palette.onSoft
-    Txt("Bills due in ${period.label(data.today)}", size = 12, color = color)
-    Amount(money.format(due), size = 28, color = color)
+    Txt("Bills due in ${period.label(data.today)}", size = 13, weight = 500, color = palette.muted)
+    Amount(money.format(due), size = 34)
     if (income.signum() > 0) {
         val name = data.bills.filter { it.type == INCOME }.singleOrNull()?.name?.lowercase() ?: "regular income"
         val left = income - due
         Txt(
             if (left.signum() >= 0) "Your $name covers these with ${money.format(left)} left over"
-            else "${money.format(left.negate())} more than your $name", size = 14, color = color
+            else "${money.format(left.negate())} more than your $name", size = 13, weight = 500, color = palette.muted
         )
     }
 }
@@ -155,24 +146,17 @@ private fun BillRow(data: AppData, bill: Bill, onPaid: () -> Unit, onClick: () -
             Modifier.fillMaxSize().background(palette.soft).padding(horizontal = 16.dp),
             Arrangement.spacedBy(8.dp, if (fromStart) Alignment.Start else Alignment.End), Alignment.CenterVertically
         ) {
-            Icon(Icons.Filled.Check, null, Modifier.size(24.dp), palette.onSoft)
-            Txt("Paid", weight = 700, color = palette.onSoft)
+            Icon(Lucide.Check, null, Modifier.size(20.dp), palette.onSoft)
+            Txt("Paid", color = palette.onSoft)
         }
     }) {
-        Row(
-            Modifier.fillMaxWidth().background(palette.card).clickable(onClick = onClick)
-                .semantics { customActions = listOf(CustomAccessibilityAction("Mark as paid") { onPaid(); true }) }
-                .heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-            Arrangement.spacedBy(12.dp), Alignment.CenterVertically
-        ) {
-            IconTile(data.category(bill.categoryId)?.categoryIconNumber ?: 0, 40.dp, icon = 24.dp, shape = CircleShape, color = palette.iconCircle)
-            Column(Modifier.weight(1f)) {
-                Txt(bill.name, maxLines = 1)
-                Txt(bill.due.countdown(data.today), size = 12, color = if (bill.due < data.today) palette.close else palette.muted)
-            }
-            val isIncome = bill.type == INCOME
-            Amount(money.format(bill.amount, isIncome), color = if (isIncome) palette.income else palette.text)
-        }
+        val isIncome = bill.type == INCOME
+        BaseRow(
+            bill.name, bill.due.countdown(data.today),
+            Modifier.background(palette.card).clickable(onClick = onClick)
+                .semantics { customActions = listOf(CustomAccessibilityAction("Mark as paid") { onPaid(); true }) },
+            { IconTile(data.category(bill.categoryId)?.categoryIconNumber ?: 0) }, subColor = if (bill.due < data.today) palette.close else palette.muted
+        ) { Amount(money.format(bill.amount, isIncome), color = if (isIncome) palette.income else palette.text) }
     }
 }
 
@@ -197,7 +181,7 @@ private fun BillSheet(data: AppData, model: AppModel, old: Bill?, onClose: () ->
     val money = money
 
     key(round) {
-        Sheet(if (old == null) "Add a bill" else "Edit bill", { if (bill == start) onClose() else isAsking = true }, 16.dp, bottom = {
+        Sheet(if (old == null) "Add a bill" else "Edit bill", { if (bill == start) onClose() else isAsking = true }, bottom = {
             BigButton("Save bill", Modifier.fillMaxWidth(), enabled = bill.name.isNotBlank() && bill.amount.signum() > 0) {
                 model.launch { model.actions.save(bill.copy(name = bill.name.trim(), categoryId = category.categoryId)) }
                 onClose()
@@ -208,16 +192,16 @@ private fun BillSheet(data: AppData, model: AppModel, old: Bill?, onClose: () ->
                 bill = bill.copy(name = it.take(MAX_TEXT))
             }
             AmountField("Amount", bill.amount.takeIf { it.signum() > 0 }) { if (it != null) bill = bill.copy(amount = it) }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Txt("How often", Modifier.padding(start = 4.dp), 14, color = palette.muted)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FieldLabel("How often")
                 ChoiceRow(Repeat.entries.map { it to it.label }, bill.repeat) { bill = bill.copy(repeats = it.name) }
             }
             RowGroup(listOf(
-                { SettingRow(Icons.Outlined.DateRange, "Next due", value = bill.due.dayMonthLong) { picking = BillPick.Due } },
-                { SettingRow(Icons.Outlined.Category, "Category", value = category.categoryName) { picking = BillPick.Category } },
-                { SettingRow(Icons.Filled.CreditCard, "Account", value = data.account(bill.bankAccountId)?.bankName) { picking = BillPick.Account } },
+                { SettingRow(Lucide.CalendarDays, "Next due", value = bill.due.dayMonthLong) { picking = BillPick.Due } },
+                { SettingRow(Lucide.Shapes, "Category", value = category.categoryName) { picking = BillPick.Category } },
+                { SettingRow(Lucide.Card, "Account", value = data.account(bill.bankAccountId)?.bankName) { picking = BillPick.Account } },
                 {
-                    SwitchRow(Icons.Filled.Notifications, "Remind me", "$REMIND_DAYS_BEFORE days before", bill.remind) { bill = bill.copy(remind = it) }
+                    SwitchRow(Lucide.Bell, "Remind me", "$REMIND_DAYS_BEFORE days before", bill.remind) { bill = bill.copy(remind = it) }
                 },
             ))
             if (old != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
