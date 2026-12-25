@@ -49,6 +49,7 @@ import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.ButtonKind
 import com.roaa.expensetracker.redesign.ui.ChoiceRow
 import com.roaa.expensetracker.redesign.ui.EmptyState
+import com.roaa.expensetracker.redesign.ui.Line
 import com.roaa.expensetracker.redesign.ui.Lucide
 import com.roaa.expensetracker.redesign.ui.Panel
 import com.roaa.expensetracker.redesign.ui.RoundButton
@@ -132,11 +133,12 @@ private fun Month(data: AppData, period: Period) {
                     repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            if (daily != null) FlowRow(
-                Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Legend(palette.soft, "Within daily budget")
-                Legend(palette.overDay, "Over daily budget")
+            if (daily != null) {
+                Line(Modifier.padding(vertical = 12.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Legend(palette.soft, "Within daily budget")
+                    Legend(palette.overDay, "Over daily budget")
+                }
             }
         }
         val list = data.on(day)

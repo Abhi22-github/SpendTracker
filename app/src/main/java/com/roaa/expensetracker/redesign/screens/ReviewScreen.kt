@@ -100,7 +100,7 @@ fun ReviewScreen(data: AppData, model: AppModel, change: Long) {
                     Txt(pending.message, size = 12, weight = 500, color = palette.muted)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallButton("Skip", Modifier.weight(1f)) {
+                    SmallButton("Skip", Modifier.weight(1f), ButtonKind.Quiet) {
                         model.launch {
                             model.actions.skipPending(pending.id)
                             model.show("${pending.shop} skipped") { model.actions.reopenPending(pending.id) }

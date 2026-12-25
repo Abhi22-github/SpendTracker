@@ -61,7 +61,6 @@ import com.roaa.expensetracker.redesign.ui.RadioRow
 import com.roaa.expensetracker.redesign.ui.RoundButton
 import com.roaa.expensetracker.redesign.ui.RowGroup
 import com.roaa.expensetracker.redesign.ui.Sheet
-import com.roaa.expensetracker.redesign.ui.SmallButton
 import com.roaa.expensetracker.redesign.ui.SubScreen
 import com.roaa.expensetracker.redesign.ui.SwitchRow
 import com.roaa.expensetracker.redesign.ui.TransactionGroup
@@ -104,7 +103,7 @@ fun AccountsScreen(data: AppData, model: AppModel) {
                 val isSet = cash.initialAmount.signum() != 0 || cash.currentAmount.signum() != 0
                 Txt(if (isSet) money.format(cash.currentAmount) else "No balance set", size = 12, weight = 500, color = palette.muted)
             }
-            SmallButton("Set balance") { isSettingCash = true }
+            BigButton("Set balance", kind = ButtonKind.Second) { isSettingCash = true }
         }
     }
     if (isSettingCash && cash != null) AmountSheet("Cash you have now", cash.currentAmount, { isSettingCash = false }, "Set to zero", "Save") {
