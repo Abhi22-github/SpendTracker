@@ -180,9 +180,13 @@ private fun OverCard(status: BudgetStatus, today: LocalDate, onClick: () -> Unit
 private fun PendingBanner(data: AppData) {
     val nav = LocalNav.current
     val count = data.pending.size
+    val incomes = data.pending.count(data::isIncome)
+    val what = if (incomes == 0) (if (count == 1) "expense" else "expenses") else if (incomes == count) "income" else "payments"
     RowGroup(listOf {
         SettingRow(
-            null, "$count new ${if (count == 1) "expense" else "expenses"} to check", value = money.format(data.pending.sumOf { it.amount }),
+            null, "$count new $what to check",
+            // Money in and out do not add up to one amount
+            value = if (incomes in 1..<count) null else (if (incomes > 0) "+" else "") + money.format(data.pending.sumOf { it.amount }),
             leading = { LineTile(Lucide.Message, palette.soft, palette.onSoft) }
         ) { nav.open(Review()) }
     })

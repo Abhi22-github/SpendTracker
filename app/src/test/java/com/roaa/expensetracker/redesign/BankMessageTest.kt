@@ -29,12 +29,32 @@ class BankMessageTest {
     }
 
     @Test
+    fun incomeIsFound() {
+        fun check(message: String, amount: String, from: String, digits: String) =
+            assertEquals(message, BankPayment(amount.toBigDecimal(), from, digits, true), find(message))
+        check("Credit Alert!\nRs.1.00 credited to HDFC Bank A/c XX1234 on 25-12-26 from VPA rahul.k@okaxis (UPI 636012345678)", "1.00", "Rahul.k", "1234")
+        check("Rs 5,000 credited to A/c XX21 on 24 Dec by NEFT", "5000", "Money received", "21")
+        check("Received Rs 500 in your A/c XX21 from RAHUL. Not you? Sent in error? Call us", "500", "Rahul", "21")
+        check("Dear Customer, Acct XX789 is credited with Rs 240.00 on 24-Dec-26 from RAMESH KUMAR. UPI:635512345678-ICICI Bank", "240.00", "Ramesh Kumar", "789")
+        check("Dear UPI user A/C X4567 credited by 85.0 on 24Dec26 trf from SITA DEVI Refno 635512345678. -SBI", "85.0", "Sita Devi", "4567")
+        check("Refund of Rs 349 for your purchase has been credited to your credit card XX21", "349", "Refund", "21")
+        check("INR 50,000 deposited in A/c XX21 on 24 Dec. Avl Bal INR 62,000", "50000", "Money received", "21")
+    }
+
+    @Test
+    fun moneyCreditedToAShopIsAnExpense() =
+        check("Rs 50 credited to CITY CAFE, debited from A/c XX21 on 24 Dec", "50", "City Cafe", "21")
+
+    @Test
     fun theBalanceIsNotTheAmount() = check("Avl Bal Rs 9,000 in A/c XX21 after Rs 150 debited at METRO RAIL on 24 Dec", "150", "Metro Rail", "21")
 
     @Test
     fun everythingElseIsSkipped() = listOf(
-        "Rs 5,000 credited to A/c XX21 on 24 Dec by NEFT",
-        "Received Rs 500 in your A/c XX21 from RAHUL. Not you? Sent in error? Call us",
+        "Payment of Rs 5,000 received on your credit card XX21 on 24 Dec. Thank you",
+        "Rs 5,000 credited to your credit card XX21 on 24 Dec",
+        "Rs 500 will be credited to your A/c XX21 by 28 Dec",
+        "Rahul requested Rs 500. It is credited to his A/c XX21 when you approve",
+        "Rs 500 credited to your wallet! Shop now",
         "482913 is the OTP for your transaction of Rs 349 at CITY CAFE on card XX21. Do not share it.",
         "Your txn of Rs 349 on card XX21 at CITY CAFE was declined due to low balance",
         "Rs 799 will be debited from A/c XX21 on 28 Dec for NETFLIX",

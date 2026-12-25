@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.system
 
+import com.roaa.expensetracker.redesign.logic.MONEY_RECEIVED
 import android.annotation.SuppressLint
 import android.Manifest
 import android.app.NotificationChannel
@@ -49,8 +50,11 @@ class Notifier @Inject constructor(@ApplicationContext private val context: Cont
     fun newExpense(pending: PendingExpense, data: AppData) {
         val id = pendingId(pending.id)
         val category = data.category(pending.categoryId)?.categoryName.orEmpty()
+        val isIncome = data.isIncome(pending)
+        val amount = data.money.format(pending.amount)
+        val title = if (!isIncome) "$amount at ${pending.shop}" else if (pending.shop == MONEY_RECEIVED) "$amount received" else "$amount from ${pending.shop}"
         post(
-            Channel.EXPENSES, id, "${data.money.format(pending.amount)} at ${pending.shop}", "Add it to $category?", SCREEN_REVIEW
+            Channel.EXPENSES, id, title, if (isIncome) "Add it as income to $category?" else "Add it to $category?", SCREEN_REVIEW
         ) {
             val account = data.accountsFor(pending).singleOrNull()
             addAction(0, "Add", if (account != null) pendingAction(PendingActionReceiver.ADD, pending, account) else open(id, SCREEN_REVIEW))

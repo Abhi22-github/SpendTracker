@@ -54,6 +54,7 @@ interface RedesignDao {
     @Query("UPDATE pending_expense SET status = 'NEW' WHERE id = :id") suspend fun reopenPending(id: Long)
     @Query("UPDATE pending_expense SET categoryId = :to WHERE categoryId = :from") suspend fun movePendingToCategory(from: Long, to: Long)
 
+    @Query("SELECT categoryType FROM category_table WHERE categoryId = :id") suspend fun typeOfCategory(id: Long): String?
     @Upsert suspend fun save(shop: ShopCategory)
     @Query("SELECT categoryId FROM shop_category WHERE shop = :shop") suspend fun categoryOfShop(shop: String): Long?
     @Query("DELETE FROM shop_category WHERE categoryId = :id") suspend fun forgetShopsOf(id: Long)

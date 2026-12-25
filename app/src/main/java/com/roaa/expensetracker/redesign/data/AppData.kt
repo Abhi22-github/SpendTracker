@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.data
 
+import com.roaa.expensetracker.utilities.Constants.INCOME
 import com.roaa.expensetracker.database.relations.TransactionWithDetails
 import com.roaa.expensetracker.model.BankAccountsClass
 import com.roaa.expensetracker.model.CategoryClass
@@ -49,6 +50,9 @@ data class AppData(
 ) {
     val period: Period = Period.containing(today, settings.monthStartDay)
     private val byDay: Map<LocalDate, List<TransactionWithDetails>> = transactions.groupBy { it.day }
+
+    /** What was found in a message is income when its category is. */
+    fun isIncome(pending: PendingExpense) = category(pending.categoryId)?.categoryType == INCOME
 
     /** Accounts whose last digits fit the message, compared over as many digits as both have. The only account always fits. */
     fun accountsFor(pending: PendingExpense): List<Long> = accounts.singleOrNull()?.let { listOf(it.bankAccountId) } ?: accountExtras.values.filter {

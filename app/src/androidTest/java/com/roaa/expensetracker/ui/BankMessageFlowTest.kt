@@ -107,4 +107,39 @@ class BankMessageFlowTest : AppTest() {
         see("All checked")
         assertEquals(3, stored().size)
     }
+
+    @Test
+    fun moneyThatComesInIsAddedAsIncome() {
+        seedCard()
+        find("PIZZA POINT", 120)
+        val message = "Credit Alert! Rs.500.00 credited to HDFC Bank A/c XX4521 on 25-12-26 from VPA rahul@okaxis (UPI 636012345678)"
+        runBlocking {
+            val data = source.data.first()
+            notifier.newExpense(actions.addFound(findPayment(message, "INR", "₹")!!, message, Instant.now(), data)!!, data)
+        }
+        waitUntil { shown().any { it.notification.extras.getString("android.title") == "₹500.00 from Rahul" || it.notification.extras.getString("android.title") == "₹500 from Rahul" } }
+        launch()
+        click("2 new payments to check")
+        see("+₹500")
+        click("Add all 2")
+        see("2 payments added")
+        val income = stored().single { it.transaction.type == "Income" }
+        assertEquals("Rahul", income.transaction.note)
+        assertEquals("Other", income.category.categoryName)
+        assertEquals("Savings", income.BankAccount.bankName)
+    }
+
+    @Test
+    fun theAccountCanBeChanged() {
+        seedCard()
+        find("PIZZA POINT", 120)
+        launch()
+        click("1 new expense to check")
+        clickIcon("Account")
+        click("Cash")
+        gone("Choose account")
+        click("Add ₹120")
+        see("1 expense added")
+        assertEquals("Cash", stored().single().BankAccount.bankName)
+    }
 }

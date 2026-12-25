@@ -1,5 +1,6 @@
 package com.roaa.expensetracker.redesign.data
 
+import com.roaa.expensetracker.redesign.logic.categoryOfWords
 import com.roaa.expensetracker.utilities.toLocalDate
 import androidx.room.withTransaction
 import com.roaa.expensetracker.database.AppDatabase
@@ -194,14 +195,15 @@ class AppActions @Inject constructor(private val db: AppDatabase, private val pr
 
     /** Keeps [payment] until it is added or skipped. Null when the same one was found before. */
     suspend fun addFound(payment: BankPayment, message: String, at: Instant, data: AppData): PendingExpense? {
-        val expenses = data.categories.filter { it.categoryType == EXPENSE }
-        val used = data.transactions.firstOrNull { it.transaction.type == EXPENSE && it.transaction.note.equals(payment.shop, ignoreCase = true) }
-        val hint = categoryHint(payment.shop)
-        val category = expenses.firstOrNull { it.categoryId == dao.categoryOfShop(payment.shop) }
-            ?: expenses.firstOrNull { it.categoryId == used?.category?.categoryId }
-            ?: expenses.firstOrNull { it.categoryName == hint }
-            ?: expenses.firstOrNull { it.categoryName == "Other" }
-            ?: expenses.firstOrNull() ?: return null
+        val type = if (payment.isIncome) INCOME else EXPENSE
+        val options = data.categories.filter { it.categoryType == type }
+        val used = data.transactions.firstOrNull { it.transaction.type == type && it.transaction.note.equals(payment.shop, ignoreCase = true) }
+        val hint = if (payment.isIncome) categoryOfWords(message, isIncome = true) else categoryHint(payment.shop)
+        val category = options.firstOrNull { it.categoryId == dao.categoryOfShop(shopKey(payment.shop, type)) }
+            ?: options.firstOrNull { it.categoryId == used?.category?.categoryId }
+            ?: options.firstOrNull { it.categoryName == hint }
+            ?: options.firstOrNull { it.categoryName == "Other" }
+            ?: options.firstOrNull() ?: return null
         val pending = PendingExpense(
             0, payment.amount, payment.shop, message.trim(), payment.digits, at.epochSecond / SECONDS_PER_MINUTE, category.categoryId, PendingStatus.NEW.name
         )
@@ -212,15 +214,18 @@ class AppActions @Inject constructor(private val db: AppDatabase, private val pr
     suspend fun addPending(pending: PendingExpense, accountId: Long): Long? = db.withTransaction {
         if (dao.closePending(pending.id, PendingStatus.ADDED.name) == 0) return@withTransaction null
         val at = Instant.ofEpochSecond(pending.minute * SECONDS_PER_MINUTE).atZone(ZoneId.systemDefault()).toLocalDateTime()
-        add(EXPENSE, pending.amount, pending.shop, at, pending.categoryId, accountId)
+        add(dao.typeOfCategory(pending.categoryId) ?: EXPENSE, pending.amount, pending.shop, at, pending.categoryId, accountId)
     }
 
     suspend fun skipPending(id: Long) = dao.closePending(id, PendingStatus.SKIPPED.name)
     suspend fun reopenPending(id: Long) = dao.reopenPending(id)
     suspend fun setPendingCategory(pending: PendingExpense, categoryId: Long) = db.withTransaction {
         dao.setPendingCategory(pending.id, categoryId)
-        dao.save(ShopCategory(pending.shop, categoryId))
+        dao.save(ShopCategory(shopKey(pending.shop, dao.typeOfCategory(categoryId) ?: EXPENSE), categoryId))
     }
+
+    /** The same person can be paid and can send money, so income is remembered on its own. */
+    private fun shopKey(shop: String, type: String) = if (type == INCOME) "+$shop" else shop
 
     suspend fun save(search: SavedSearch) = dao.insert(search)
     suspend fun deleteSearch(id: Long) = dao.deleteSearch(id)

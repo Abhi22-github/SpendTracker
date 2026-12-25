@@ -2,8 +2,8 @@ package com.roaa.expensetracker.redesign.logic
 
 import java.math.BigDecimal
 
-/** A payment found in a bank message. [digits] are the last ones of the account or card, or empty. */
-data class BankPayment(val amount: BigDecimal, val shop: String, val digits: String)
+/** A payment found in a bank message. [digits] are the last ones of the account or card, or empty. [shop] is the sender when it [isIncome]. */
+data class BankPayment(val amount: BigDecimal, val shop: String, val digits: String, val isIncome: Boolean = false)
 
 private val I = RegexOption.IGNORE_CASE
 private const val MAX_SHORT_CODE = 8
@@ -18,11 +18,23 @@ private val notPaid = Regex(
 )
 private val paid = Regex("""\b(?:debited|deducted|spent|paid|sent|withdrawn|withdrawal|purchase|charged|dr)\b|\b(?:txn|transaction|payment) of\b""", I)
 private val received = Regex("""\b(?:credited|received|deposited)\b""", I)
+private val notReceived = Regex(
+    """\b(?:declined|failed|unsuccessful|reversed|request(?:ed|ing)?|pre-?approved|offer|due|overdue|credit card|not (?:been )?(?:credited|received|processed)""" +
+        """|(?:will|to|shall|would|can|may|could) be (?:auto[ -]?)?(?:credited|received|deposited))\b""", I
+)
+/** The bank thanks for paying a card's bill. That money was spent or moved before. */
+private val billPaid = Regex("""\bpayment\b[^.\n]{0,60}?\breceived\b""", I)
+private val refund = Regex("""\brefund(?:ed)?\b""", I)
 /** Some banks leave the currency out: "debited by 85.0". */
-private val bareAmount = Regex("""\bdebited (?:by|for|with)\s+([\d,]*\d(?:\.\d{1,2})?)\b""", I)
+private val bareAmount = Regex("""\b(?:debited|credited) (?:by|for|with)\s+([\d,]*\d(?:\.\d{1,2})?)\b""", I)
 private val balance = Regex("""(?:\bbal(?:ance)?|\blimit|\blmt|\bavl|\bavbl|\bavail(?:able)?)[^\d]{0,20}$""", I)
 private val account = Regex(
     """\b(?:a/?c|acct|account|card)(?:\s*(?:no\.?|number|ending(?:\s+(?:with|in))?))?[\s.:\-]*[x*.]*\s*(\d{2,})(?![\d/-]*[/-]\d)""", I
+)
+private const val OWN = """(?:\byour\b|\b(?:a/?c|acct|account|card)\b)"""
+/** Credited to the account of the person and not to a shop's. */
+private val toOwnAccount = Regex(
+    """\b(?:credited|received|deposited)\b(?:(?!\b(?:from|debited)\b)[\s\S]){0,40}?$OWN|$OWN(?:(?!\b(?:debited|from)\b)[\s\S]){0,40}?\bcredited\b""", I
 )
 private const val END = """(?=\s+(?:on|via|ref\w*|using|from|avl|for|dated|through|is|has|was|upi|rrn|txn|bal|not|with)\b|\.(?:\s|$)|[;,(\n]|\s-|$)"""
 private val shops = listOf(
@@ -32,6 +44,10 @@ private val shops = listOf(
     Regex("""\b(?:paid|sent|trf|transfer(?:red)?|towards|to)\s+(?:to\s+)?(?!(?:a/?c|acct|account|your|you|block|report|vpa|rs|inr)\b)([a-z][^\n]*?)$END""", I),
     Regex("""\binfo:?\s*([^\n]*?)$END""", I),
 )
+private val senders = listOf(
+    Regex("""\b(?:from|by)\s+vpa\s+([^\s@(]+)""", I),
+    Regex("""\b(?:from|by)\s+(?!(?:a/?c|acct|account|your|you|vpa|rs|inr|neft|imps|rtgs|upi|ach|cash|cheque|transfer|mobile)\b)([a-z][^\n]*?)$END""", I),
+)
 private val atm = Regex("""\b(?:atm|cash)\b""", I)
 private val withdrawal = Regex("""\bwithdraw(?:n|al)\b""", I)
 
@@ -39,14 +55,20 @@ private val withdrawal = Regex("""\bwithdraw(?:n|al)\b""", I)
 fun isBankSender(sender: String) = sender.any { it.isLetter() } || sender.count { it.isDigit() } in 1..MAX_SHORT_CODE
 
 /**
- * Finds the payment in [message], or null when it is about anything else: money coming in, a code,
- * a bill that is due, a payment that failed or an amount in another currency.
+ * Finds the payment in [message], or null when it is about anything else: a code, a bill that is due,
+ * a payment that failed or an amount in another currency.
  */
 fun findPayment(message: String, currencyCode: String, currencySymbol: String): BankPayment? {
-    if (otp.containsMatchIn(message.replace(otpWarning, "")) || notPaid.containsMatchIn(message)) return null
-    val verb = paid.find(message) ?: return null
-    // "Debited from yours and credited to theirs" is a payment, the other way around is not
-    if ((received.find(message)?.range?.first ?: Int.MAX_VALUE) < verb.range.first) return null
+    if (otp.containsMatchIn(message.replace(otpWarning, "")) || billPaid.containsMatchIn(message)) return null
+    val out = paid.find(message)?.range?.first ?: Int.MAX_VALUE
+    val into = received.find(message)?.range?.first ?: Int.MAX_VALUE
+    val isRefund = refund.containsMatchIn(message)
+    // "Debited from yours and credited to theirs" is an expense, the other way around is income
+    val isIncome = into < Int.MAX_VALUE && (into < out || isRefund) && toOwnAccount.containsMatchIn(message)
+    if (isIncome) {
+        // A refund may go to a credit card, but any other money there pays its bill
+        if (notReceived.findAll(message).any { !isRefund || !it.value.equals("credit card", ignoreCase = true) }) return null
+    } else if (out == Int.MAX_VALUE || notPaid.containsMatchIn(message)) return null
 
     val names = setOf(currencyCode, currencySymbol) + if (currencyCode == "INR") setOf("Rs.", "Rs", "₹") else emptySet()
     val name = names.filter { it.isNotBlank() }.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
@@ -57,10 +79,15 @@ fun findPayment(message: String, currencyCode: String, currencySymbol: String): 
     val digits = account.find(message)?.groupValues?.get(1)?.takeLast(MAX_ACCOUNT_DIGITS).orEmpty()
     // Without an account this is more likely an advert or a shop's own receipt
     if (digits.isEmpty() && !message.contains("UPI", ignoreCase = true)) return null
+    fun name(places: List<Regex>) = places.firstNotNullOfOrNull { it.find(message)?.groupValues?.get(1)?.let(::tidy)?.takeIf(String::isNotEmpty) }
+    if (isIncome) return BankPayment(amount, name(senders) ?: if (isRefund) "Refund" else MONEY_RECEIVED, digits, true)
     val shop = if (withdrawal.containsMatchIn(message) && atm.containsMatchIn(message)) "Cash withdrawal"
-    else shops.firstNotNullOfOrNull { it.find(message)?.groupValues?.get(1)?.let(::tidy)?.takeIf(String::isNotEmpty) } ?: "Bank payment"
+    else name(shops) ?: "Bank payment"
     return BankPayment(amount, shop, digits)
 }
+
+/** For income when the message does not say who sent it. */
+const val MONEY_RECEIVED = "Money received"
 
 /** "CITY  CAFE" becomes "City Cafe". Names that already have small letters stay as they are. */
 private fun tidy(shop: String): String {

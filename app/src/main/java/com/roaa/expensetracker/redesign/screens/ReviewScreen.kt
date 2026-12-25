@@ -1,5 +1,11 @@
 package com.roaa.expensetracker.redesign.screens
 
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
+import com.roaa.expensetracker.redesign.ui.Chip
+import com.roaa.expensetracker.utilities.Constants.INCOME
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +56,10 @@ fun ReviewScreen(data: AppData, model: AppModel, change: Long) {
     // Change on the notification opens the categories right away
     var changing by remember { mutableStateOf(data.pending.firstOrNull { it.id == change }) }
     var choosing by remember { mutableStateOf<PendingExpense?>(null) }
+    var switching by remember { mutableStateOf<PendingExpense?>(null) }
+    // Accounts picked here instead of the ones that fit the messages
+    val picked = remember { mutableStateMapOf<Long, Long>() }
+    val accountOf = { pending: PendingExpense -> picked[pending.id]?.takeIf { data.account(it) != null } ?: data.accountsFor(pending).singleOrNull() }
     val money = money
     val list = data.pending
     if (list.isEmpty()) return Column(
@@ -62,20 +72,23 @@ fun ReviewScreen(data: AppData, model: AppModel, change: Long) {
         ) { nav.home() }
     }
     val add = { pending: PendingExpense ->
-        val accounts = data.accountsFor(pending)
-        if (accounts.size == 1) model.launch { addPending(model, pending, accounts[0], money) } else choosing = pending
+        val account = accountOf(pending)
+        if (account != null) model.launch { addPending(model, pending, account, money) } else choosing = pending
     }
-    SubScreen("Check new expenses", nav::back, spacing = 12.dp, bottom = {
+    val hasIncome = list.any(data::isIncome)
+    SubScreen(if (hasIncome) "Check new payments" else "Check new expenses", nav::back, spacing = 12.dp, bottom = {
         // Only the ones whose account is certain can be added together
-        val certain = list.filter { data.accountsFor(it).size == 1 }
-        val label = if (certain.size == 1) "Add ${money.format(certain[0].amount)}"
-        else "Add all ${certain.size}, ${money.format(certain.sumOf { it.amount })}"
+        val certain = list.mapNotNull { pending -> accountOf(pending)?.let { pending to it } }
+        val label = if (certain.size == 1) "Add ${money.format(certain[0].first.amount)}"
+        else if (hasIncome) "Add all ${certain.size}"
+        else "Add all ${certain.size}, ${money.format(certain.sumOf { it.first.amount })}"
         if (certain.isNotEmpty()) BigButton(label, Modifier.fillMaxWidth()) {
             model.launch {
-                val ids = certain.mapNotNull { pending ->
-                    model.actions.addPending(pending, data.accountsFor(pending)[0])?.let { pending.id to it }
+                val ids = certain.mapNotNull { (pending, account) ->
+                    model.actions.addPending(pending, account)?.let { pending.id to it }
                 }
-                model.show("${ids.size} ${if (ids.size == 1) "expense" else "expenses"} added") {
+                val what = if (hasIncome) "payment" else "expense"
+                model.show("${ids.size} ${if (ids.size == 1) what else "${what}s"} added") {
                     ids.forEach { (pending, transaction) -> model.actions.deleteById(transaction); model.actions.reopenPending(pending) }
                 }
             }
@@ -94,10 +107,18 @@ fun ReviewScreen(data: AppData, model: AppModel, change: Long) {
                         Txt(pending.shop, maxLines = 1)
                         Txt("${category?.categoryName ?: "Other"}, suggested", size = 12, weight = 500, color = palette.muted, maxLines = 1)
                     }
-                    Amount(money.format(pending.amount))
+                    val isIncome = data.isIncome(pending)
+                    Amount((if (isIncome) "+" else "") + money.format(pending.amount), color = if (isIncome) palette.income else palette.text)
                 }
                 Box(Modifier.fillMaxWidth().background(palette.background, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Txt(pending.message, size = 12, weight = 500, color = palette.muted)
+                }
+                if (data.accounts.size > 1) {
+                    val name = accountOf(pending)?.let(data::account)?.bankName ?: "Choose account"
+                    Chip(
+                        name, Modifier.semantics { contentDescription = "Account"; stateDescription = name }, Lucide.Bank, Lucide.ChevronDown,
+                        clickLabel = "Change account"
+                    ) { switching = pending }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallButton("Skip", Modifier.weight(1f), ButtonKind.Quiet) {
@@ -112,10 +133,12 @@ fun ReviewScreen(data: AppData, model: AppModel, change: Long) {
         }
     }
     changing?.let { pending ->
-        CategorySheet(data, EXPENSE, pending.categoryId, { changing = null }, { nav.open(EditCategory(type = EXPENSE)) }) {
+        val type = if (data.isIncome(pending)) INCOME else EXPENSE
+        CategorySheet(data, type, pending.categoryId, { changing = null }, { nav.open(EditCategory(type = type)) }) {
             model.launch { model.actions.setPendingCategory(pending, it.categoryId) }
         }
     }
+    switching?.let { pending -> AccountSheet(data, accountOf(pending), { switching = null }) { picked[pending.id] = it } }
     choosing?.let { pending ->
         AccountSheet(data, null, { choosing = null }) { model.launch { addPending(model, pending, it, money) } }
     }
