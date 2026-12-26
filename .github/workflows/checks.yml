@@ -69,9 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.count.outputs.code }}
-      comments: ${{ steps.count.outputs.comments }}
-      tests: ${{ steps.count.outputs.tests }}
+      table: ${{ steps.count.outputs.table }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,23 +82,42 @@ jobs:
         name: Count code, comments and tests
         run: .github/scripts/count_lines.sh "$RUNNER_TEMP/cloc.pl"
 
-  # Stage 3, also after a failure so that the map shows where it stopped
-  mindmap:
-    name: 3. Mind map
+  # Stage 3, also after a failure so that the report shows what failed
+  report:
+    name: 3. Report and mind map
     needs: [ktlint, detekt, lines]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Draw the stages
+      - name: Write the report
         env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           KTLINT: ${{ needs.ktlint.result }}
           DETEKT: ${{ needs.detekt.result }}
-          LINES_RESULT: ${{ needs.lines.result }}
-          CODE: ${{ needs.lines.outputs.code }}
-          COMMENTS: ${{ needs.lines.outputs.comments }}
-          TESTS: ${{ needs.lines.outputs.tests }}
-        run: .github/scripts/mindmap.sh
+          LINES_TABLE: ${{ needs.lines.outputs.table }}
+        run: |
+          python3 .github/scripts/report.py > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+      # A pull request from a fork is not allowed to comment
+      - name: Show it on the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+        run: |
+          mark="<!-- code-report -->"
+          { echo "$mark"; cat "$RUNNER_TEMP/report.md"; } > "$RUNNER_TEMP/comment.md"
+          url=$(gh api --paginate "$COMMENTS" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$mark\"))) | .url" | head -n 1)
+          if [ -n "$url" ]; then
+            gh api --silent --method PATCH "$url" -F body=@"$RUNNER_TEMP/comment.md"
+          else
+            gh api --silent "$COMMENTS" -F body=@"$RUNNER_TEMP/comment.md"
+          fi

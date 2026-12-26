@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Counts the Kotlin lines of the app and of its tests. $1 is the path of cloc.
-# Writes a table for the summary, and the numbers for the later stages.
+# Hands a table to the report.
 set -euo pipefail
 
 count() { perl "$1" --include-lang=Kotlin --json --quiet "${@:3}" | jq -r ".Kotlin.$2 // 0"; }
@@ -15,7 +15,7 @@ device=$(count "$1" code app/src/androidTest)
 test_comments=$(count "$1" comment "${tests[@]}")
 test_blank=$(count "$1" blank "${tests[@]}")
 
-cat >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}" <<TABLE
+table=$(cat <<TABLE
 ## Lines of Kotlin
 
 | | Code | Only a comment | Blank |
@@ -26,5 +26,6 @@ cat >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}" <<TABLE
 Test code: $unit lines of unit tests and $device lines of device tests.
 A line with code and a comment counts as code.
 TABLE
+)
 
-printf '%s\n' "code=$code" "comments=$comments" "tests=$((unit + device))" >> "${GITHUB_OUTPUT:-/dev/stdout}"
+printf '%s\n' "table<<END_OF_TABLE" "$table" END_OF_TABLE >> "${GITHUB_OUTPUT:-/dev/stdout}"
