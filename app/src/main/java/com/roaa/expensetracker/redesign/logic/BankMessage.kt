@@ -13,17 +13,21 @@ private const val MAX_ACCOUNT_DIGITS = 4
 private val otpWarning = Regex("""(?:do not|don't|never|not to)\s+(?:share|disclose|reveal)[^.]*""", I)
 private val otp = Regex("""\b(?:otp|one[ -]time password|verification code|passcode)\b""", I)
 private val notPaid = Regex(
-    """\b(?:declined|failed|unsuccessful|reversed|refund(?:ed)?|requested|request(?:ing)? money|total due|minimum due|amount due|payment due|due (?:on|date)|overdue""" +
+    """\b(?:declined|failed|unsuccessful|reversed|refund(?:ed)?|requested|request(?:ing)? money""" +
         """|(?:will|to|shall|would) be (?:auto[ -]?)?(?:debited|deducted|charged|paid)|pre-?approved|cashback offer|not (?:been )?(?:debited|processed))\b""", I
 )
+private val due = Regex("""\b(?:total due|minimum due|amount due|payment due|due (?:on|date)|overdue)\b""", I)
+/** An instalment can name its due date after it was paid: "debited towards EMI due on 5 Jan". */
+private val paidWhenDue = Regex("""\b(?:debited|deducted)\b[\s\S]*\bdue\b|\b(?:been|was|is) (?:debited|deducted)\b""", I)
 private val paid = Regex("""\b(?:debited|deducted|spent|paid|sent|withdrawn|withdrawal|purchase|charged|dr)\b|\b(?:txn|transaction|payment) of\b""", I)
 private val received = Regex("""\b(?:credited|received|deposited)\b""", I)
 private val notReceived = Regex(
     """\b(?:declined|failed|unsuccessful|reversed|request(?:ed|ing)?|pre-?approved|offer|due|overdue|credit card|not (?:been )?(?:credited|received|processed)""" +
         """|(?:will|to|shall|would|can|may|could) be (?:auto[ -]?)?(?:credited|received|deposited))\b""", I
 )
-/** The bank thanks for paying a card's bill. That money was spent or moved before. */
-private val billPaid = Regex("""\bpayment\b[^.\n]{0,60}?\breceived\b""", I)
+/** Someone confirms a payment. It is income only when it says into which account, and never when it paid a bill. */
+private val paymentReceived = Regex("""\bpayment\b[^.\n]{0,60}?\breceived\b""", I)
+private val bill = Regex("""\b(?:card|loan|bill|emi|premium|policy)\b""", I)
 private val refund = Regex("""\brefund(?:ed)?\b""", I)
 /** Some banks leave the currency out: "debited by 85.0". */
 private val bareAmount = Regex("""\b(?:debited|credited) (?:by|for|with)\s+([\d,]*\d(?:\.\d{1,2})?)\b""", I)
@@ -36,11 +40,15 @@ private const val OWN = """(?:\byour\b|\b(?:a/?c|acct|account|card)\b)"""
 private val toOwnAccount = Regex(
     """\b(?:credited|received|deposited)\b(?:(?!\b(?:from|debited)\b)[\s\S]){0,40}?$OWN|$OWN(?:(?!\b(?:debited|from)\b)[\s\S]){0,40}?\bcredited\b""", I
 )
-private const val END = """(?=\s+(?:on|via|ref\w*|using|from|avl|for|dated|through|is|has|was|upi|rrn|txn|bal|not|with)\b|\.(?:\s|$)|[;,(\n]|\s-|$)"""
+private val intoAccount = Regex(
+    """\breceived\b(?:(?!\bdebited\b)[\s\S]){0,80}?\b(?:in|into|to)\s+(?:your\s+)?(?:[a-z]+\s+){0,2}?(?:a/?c|acct|account)\b""", I
+)
+private const val END =
+    """(?=\s+(?:on|via|ref\w*|using|from|avl|for|dated|through|is|has|was|upi|rrn|txn|bal|not|with|due|in(?:to)?\s+(?:your|a/?c|acct|account))\b|\.(?:\s|$)|[;,(\n]|\s-|$)"""
 private val shops = listOf(
     Regex("""\bto\s+vpa\s+([^\s@]+)""", I),
     Regex("""\bat\s+([a-z][^\n]*?)$END""", I),
-    Regex("""(?:;|\band\b)\s*([a-z][^;\n]*?)\s+credited\b""", I),
+    Regex("""(?:;|\band\b)\s*(?!(?:a/?c|acct|account|your)\b)([a-z][^;\n]*?)\s+credited\b""", I),
     Regex("""\b(?:paid|sent|trf|transfer(?:red)?|towards|to)\s+(?:to\s+)?(?!(?:a/?c|acct|account|your|you|block|report|vpa|rs|inr)\b)([a-z][^\n]*?)$END""", I),
     Regex("""\binfo:?\s*([^\n]*?)$END""", I),
 )
@@ -59,16 +67,21 @@ fun isBankSender(sender: String) = sender.any { it.isLetter() } || sender.count 
  * a payment that failed or an amount in another currency.
  */
 fun findPayment(message: String, currencyCode: String, currencySymbol: String): BankPayment? {
-    if (otp.containsMatchIn(message.replace(otpWarning, "")) || billPaid.containsMatchIn(message)) return null
+    if (otp.containsMatchIn(message.replace(otpWarning, ""))) return null
+    val isIntoAccount = intoAccount.containsMatchIn(message)
+    if (paymentReceived.containsMatchIn(message) && (!isIntoAccount || bill.containsMatchIn(message))) return null
     val out = paid.find(message)?.range?.first ?: Int.MAX_VALUE
     val into = received.find(message)?.range?.first ?: Int.MAX_VALUE
     val isRefund = refund.containsMatchIn(message)
     // "Debited from yours and credited to theirs" is an expense, the other way around is income
-    val isIncome = into < Int.MAX_VALUE && (into < out || isRefund) && toOwnAccount.containsMatchIn(message)
+    val isIncome = into < Int.MAX_VALUE && (into < out || isRefund || isIntoAccount) && (isIntoAccount || toOwnAccount.containsMatchIn(message))
     if (isIncome) {
         // A refund may go to a credit card, but any other money there pays its bill
         if (notReceived.findAll(message).any { !isRefund || !it.value.equals("credit card", ignoreCase = true) }) return null
-    } else if (out == Int.MAX_VALUE || notPaid.containsMatchIn(message)) return null
+    } else {
+        if (out == Int.MAX_VALUE || notPaid.containsMatchIn(message)) return null
+        if (due.containsMatchIn(message) && !paidWhenDue.containsMatchIn(message)) return null
+    }
 
     val names = setOf(currencyCode, currencySymbol) + if (currencyCode == "INR") setOf("Rs.", "Rs", "₹") else emptySet()
     val name = names.filter { it.isNotBlank() }.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
