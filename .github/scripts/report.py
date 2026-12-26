@@ -8,7 +8,7 @@ import re
 import subprocess
 
 MAX_COMMITS = 15
-MAX_FILES = 8
+MAX_FILES = 5
 APP = "app/src/main/java/com/roaa/expensetracker/"
 AREAS = [
     ("Screens", [APP + "redesign/screens/"]),
@@ -20,6 +20,7 @@ AREAS = [
     ("Tests", ["app/src/test/", "app/src/androidTest/"]),
     ("Other app code", ["app/src/"]),
 ]
+COLORS = ["#FDE7C3", "#D6E8FF", "#DDF3D8", "#F3DDF5", "#FFD9D6", "#D5F2EE", "#FFF3B8", "#E4E0FB", "#E6E6E6", "#F0DCCB"]
 RESULTS = {"success": "✅ Passed", "failure": "❌ Failed"}
 
 
@@ -27,10 +28,9 @@ def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
-def node(depth, text):
-    """One line of the map, without the characters that mean something to Mermaid."""
-    text = re.sub(r"[^\w .,:/'()+-]", "", text.replace('"', "'")).strip()
-    return f'{"  " * depth}n["{text}"]'
+def clean(text):
+    """The text without the characters that mean something to Mermaid."""
+    return re.sub(r"[^\w .,:/'()+-]", "", text.replace('"', "'")).strip()
 
 
 def words(path):
@@ -53,23 +53,29 @@ def changes(base):
 
 
 def mind_map(base):
-    lines = ["mindmap", '  root(("Changes in the app"))']
+    """The app in the middle and a box for each area, half of them on each side. A flowchart, as its boxes never overlap."""
+    boxes = []
     commits = git("log", "--no-merges", "--reverse", "--format=%s", f"{base}..HEAD").splitlines()
     if commits:
-        lines.append(node(2, "What was done"))
-        if len(commits) > MAX_COMMITS:
-            lines.append(node(3, f"{len(commits) - MAX_COMMITS} earlier commits"))
-        lines += [node(3, subject) for subject in commits[-MAX_COMMITS:]]
+        earlier = [f"{len(commits) - MAX_COMMITS} earlier commits"] if len(commits) > MAX_COMMITS else []
+        boxes.append(("What was done", earlier + [f"- {subject}" for subject in commits[-MAX_COMMITS:]]))
     areas, removed = changes(base)
     for name, files in areas.items():
-        lines.append(node(2, f"{name}: {len(files)}"))
-        lines += [node(3, text + (" (new)" if new else "")) for _, text, new in files[:MAX_FILES]]
-        if len(files) > MAX_FILES:
-            lines.append(node(3, f"and {len(files) - MAX_FILES} more"))
+        more = [f"and {len(files) - MAX_FILES} more"] if len(files) > MAX_FILES else []
+        boxes.append((f"{name}: {len(files)}", [text + (" (new)" if new else "") for _, text, new in files[:MAX_FILES]] + more))
     if removed:
-        lines.append(node(2, f"Removed files: {removed}"))
-    # Every line needs its own id
-    return "\n".join(line.replace('n["', f'n{i}["', 1) if line.lstrip().startswith('n["') else line for i, line in enumerate(lines))
+        boxes.append((f"Removed files: {removed}", []))
+
+    # Fills the shorter side first, so that both end up about as tall
+    height = {"left": 0, "right": 0}
+    lines = ['%%{init: {"flowchart": {"wrappingWidth": 340}}}%%', "flowchart LR", '  app(("Changes<br>in the app"))']
+    for i, (title, items) in enumerate(boxes):
+        side = min(height, key=height.get)
+        height[side] += sum(1 + len(item) // 40 for item in items) + 3
+        lines.append(f'  b{i}["' + "<br>".join([f"<b>{clean(title)}</b>", *map(clean, items)]) + '"]')
+        lines.append(f"  b{i} --- app" if side == "left" else f"  app --- b{i}")
+        lines.append(f"  style b{i} fill:{COLORS[i % len(COLORS)]},stroke:#888,color:#111")
+    return "\n".join([*lines, "  style app fill:#E8961A,stroke:#888,color:#111"])
 
 
 def result(name):

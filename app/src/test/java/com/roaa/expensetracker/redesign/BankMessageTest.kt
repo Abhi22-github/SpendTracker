@@ -25,6 +25,9 @@ class BankMessageTest {
         check("Dear UPI user A/C X4567 debited by 85.0 on date 24Dec26 trf to RAMESH KUMAR Refno 635512345678. If not u? call 1800111109. -SBI", "85.0", "Ramesh Kumar", "4567")
         check("INR 2,000 withdrawn from A/c XX1111 at ATM MG ROAD on 24-12-26. Avl Bal INR 5,000", "2000", "Cash withdrawal", "1111")
         check("Rs 99 paid via UPI to VPA netflix@icici from account XX55. Never share your OTP with anyone.", "99", "Netflix", "55")
+        check("Rs 4,500 debited from A/c XX21 towards EMI due on 25-12-26", "4500", "Emi", "21")
+        check("Your EMI of Rs 4,500 due on 25-12-26 has been debited from A/c XX21", "4500", "Bank payment", "21")
+        check("Your a/c no. XX1234 is debited for Rs.300.00 on 25-12-26 and a/c XX9876 credited (UPI Ref no 636012345678)", "300.00", "Bank payment", "1234")
         check("Your A/c XX77 is debited with INR 700.00 on 24-Dec. Bal INR 1,300.00", "700.00", "Bank payment", "77")
     }
 
@@ -38,6 +41,9 @@ class BankMessageTest {
         check("Dear Customer, Acct XX789 is credited with Rs 240.00 on 24-Dec-26 from RAMESH KUMAR. UPI:635512345678-ICICI Bank", "240.00", "Ramesh Kumar", "789")
         check("Dear UPI user A/C X4567 credited by 85.0 on 24Dec26 trf from SITA DEVI Refno 635512345678. -SBI", "85.0", "Sita Devi", "4567")
         check("Refund of Rs 349 for your purchase has been credited to your credit card XX21", "349", "Refund", "21")
+        check("You have received a UPI payment of Rs. 500 from RAHUL in A/c XX21", "500", "Rahul", "21")
+        check("Payment of Rs 500 received in your A/c XX21 from RAHUL via UPI", "500", "Rahul", "21")
+        check("Received Rs 500 from RAHUL in your HDFC Bank A/c XX21", "500", "Rahul", "21")
         check("INR 50,000 deposited in A/c XX21 on 24 Dec. Avl Bal INR 62,000", "50000", "Money received", "21")
     }
 
@@ -52,6 +58,12 @@ class BankMessageTest {
     fun everythingElseIsSkipped() = listOf(
         "Payment of Rs 5,000 received on your credit card XX21 on 24 Dec. Thank you",
         "Rs 5,000 credited to your credit card XX21 on 24 Dec",
+        "Dear Customer, your payment of Rs 5,000 towards your credit card XX21 has been received",
+        "Payment of Rs 9,000 received in your loan account XX21 on 24 Dec",
+        "Payment of Rs 299 via UPI received for your order. Thank you",
+        "You have received a payment request of Rs 500 from RAHUL in your A/c XX21",
+        "Your EMI of Rs 4,500 is due on 5 Jan. Keep enough money in A/c XX21, it will be debited then",
+        "EMI of Rs 4,500 for loan account XX21 is overdue. Already paid? Ignore",
         "Rs 500 will be credited to your A/c XX21 by 28 Dec",
         "Rahul requested Rs 500. It is credited to his A/c XX21 when you approve",
         "Rs 500 credited to your wallet! Shop now",
