@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-
 val Context.dataStore by preferencesDataStore(name = PREFERENCES_NAME)
 val Context.dataStoreBank by dataStore("bank_file.json", serializer = BankAccountsSerializer)
 val Context.dataStoreCurrency by dataStore(

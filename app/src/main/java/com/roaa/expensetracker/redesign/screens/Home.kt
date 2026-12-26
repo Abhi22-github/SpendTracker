@@ -1,8 +1,7 @@
 package com.roaa.expensetracker.redesign.screens
 
-import androidx.compose.animation.animateContentSize
-import com.roaa.expensetracker.redesign.ui.part
 import android.animation.ValueAnimator
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -76,13 +75,14 @@ import com.roaa.expensetracker.redesign.ui.dayMonthLong
 import com.roaa.expensetracker.redesign.ui.label
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
+import com.roaa.expensetracker.redesign.ui.part
 import com.roaa.expensetracker.redesign.ui.relative
 import com.roaa.expensetracker.redesign.ui.tabBottomPadding
+import kotlinx.coroutines.delay
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
-import kotlinx.coroutines.delay
 
 @Composable
 fun HomeTab(data: AppData, model: AppModel) {

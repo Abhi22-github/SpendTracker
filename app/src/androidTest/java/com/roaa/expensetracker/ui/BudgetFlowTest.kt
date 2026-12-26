@@ -1,15 +1,15 @@
 package com.roaa.expensetracker.ui
 
-import org.junit.Assume.assumeTrue
-import com.roaa.expensetracker.redesign.logic.Period
-import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
+import com.roaa.expensetracker.redesign.logic.Period
 import com.roaa.expensetracker.redesign.ui.dayMonthLong
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 @HiltAndroidTest

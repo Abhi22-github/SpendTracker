@@ -182,7 +182,8 @@ fun PermMessagesScreen(model: AppModel) {
     ) {
         SubHeader("", nav::back)
         Column(
-            Modifier.weight(1f).padding(horizontal = SidePadding, vertical = 16.dp).verticalScroll(rememberScrollState()).heightIn(min = 400.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            Modifier.weight(1f).padding(horizontal = SidePadding, vertical = 16.dp).verticalScroll(rememberScrollState()).heightIn(min = 400.dp),
+            Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             Alignment.CenterHorizontally
         ) {
             CircleIcon(Lucide.Message)

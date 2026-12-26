@@ -30,7 +30,6 @@ fun getCountryCurrencyList(): List<CurrencyClass> {
                 flag
             )
         )
-
     }
     return countryList.sortedBy { it.countryName }
 }

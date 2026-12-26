@@ -6,10 +6,10 @@ import android.net.Uri
 import androidx.room.withTransaction
 import com.roaa.expensetracker.database.AppDatabase
 import com.roaa.expensetracker.model.uiDataModels.CurrencyClass
-import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.redesign.data.LAST_BACKUP
 import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import com.roaa.expensetracker.redesign.data.OLD_BUDGET_CONVERTED
+import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.utilities.preferenceManger.IS_ONBOARDING_COMPLETED
 import com.roaa.expensetracker.utilities.preferenceManger.PreferenceManager
 import com.roaa.expensetracker.utilities.preferenceManger.THEME_MODE

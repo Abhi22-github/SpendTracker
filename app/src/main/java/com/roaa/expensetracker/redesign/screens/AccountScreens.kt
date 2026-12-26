@@ -1,6 +1,5 @@
 package com.roaa.expensetracker.redesign.screens
 
-import com.roaa.expensetracker.redesign.data.hasBalance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +42,7 @@ import com.roaa.expensetracker.redesign.EditAccount
 import com.roaa.expensetracker.redesign.LocalNav
 import com.roaa.expensetracker.redesign.data.AppData
 import com.roaa.expensetracker.redesign.data.day
+import com.roaa.expensetracker.redesign.data.hasBalance
 import com.roaa.expensetracker.redesign.data.spent
 import com.roaa.expensetracker.redesign.logic.dailyAmount
 import com.roaa.expensetracker.redesign.ui.Amount

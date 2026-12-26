@@ -15,7 +15,7 @@ data class TransactionClass(
     var dateWithTime: Long,
     var date: Long,
     @ColumnInfo(defaultValue = "1")
-    var includeInRespectiveBudget:Boolean,
+    var includeInRespectiveBudget: Boolean,
     var categoryId: Long = 0, // foreign key for category
-    var bankAccountId: Long = 0,// foreign key with bank
+    var bankAccountId: Long = 0, // foreign key with bank
 )

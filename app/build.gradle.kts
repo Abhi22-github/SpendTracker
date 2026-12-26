@@ -17,7 +17,7 @@ val versionMinor = 0
 val versionPatch = 0
 val isBeta = false
 val appVersionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
-val appVersionName = "${versionMajor}.${versionMinor}.${versionPatch}"+if (isBeta) "-beta" else ""
+val appVersionName = "$versionMajor.$versionMinor.$versionPatch" + if (isBeta) "-beta" else ""
 
 base {
     archivesName = "et" + "-v" + appVersionCode + "(" + appVersionName + ")"
@@ -40,7 +40,6 @@ android {
         testInstrumentationRunner = "com.roaa.expensetracker.HiltTestRunner"
         signingConfig = signingConfigs.getByName("debug")
     }
-
 
     buildTypes {
         debug {
@@ -111,7 +110,7 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
     implementation(libs.kotlinx.coroutines.android)
 
-    //add below dependancy for using room.
+    // add below dependancy for using room.
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
@@ -130,14 +129,14 @@ dependencies {
     implementation(libs.genai.prompt)
 
     implementation("androidx.work:work-runtime-ktx:2.10.0")
-//firebase
+// firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
 
     implementation(libs.androidx.core.splashscreen)
 
-    //compose
+    // compose
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
@@ -162,7 +161,7 @@ dependencies {
     implementation("androidx.compose.material3:material3-window-size-class:1.3.1")
 
     // For AppWidgets support
-    implementation ("androidx.glance:glance-appwidget:1.0.0")
+    implementation("androidx.glance:glance-appwidget:1.0.0")
 }
 
 // Merged unit + instrumented coverage of hand-written code. Run after

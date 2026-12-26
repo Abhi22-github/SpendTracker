@@ -109,7 +109,7 @@ interface TransactionDao {
         endDate: Long
     ): Flow<InfoStatClass>
 
-    //Relations
+    // Relations
     @Transaction
     @Query("SELECT * FROM transaction_table ORDER BY dateWithTime DESC")
     fun allTransactions(): Flow<List<TransactionWithDetails>>
@@ -132,7 +132,7 @@ interface TransactionDao {
         endDate: Long
     ): Flow<List<TransactionWithDetails>>
 
-    //Transaction Supporting
+    // Transaction Supporting
     /** Updates an account. */
     @Update
     suspend fun update(bankAccountsClass: BankAccountsClass)
@@ -183,7 +183,7 @@ interface TransactionDao {
     @Update
     suspend fun updateSingleDay(budgetDayModelClass: BudgetDayModelClass)
 
-    //Transactions
+    // Transactions
     /**
      * Adds a transaction, then updates the account balance and the active budget.
      *
@@ -201,7 +201,7 @@ interface TransactionDao {
         var currentBudget = getCurrentBudget()
         if (currentBudget != null) {
             if (transactionClass.date >= currentBudget.budgetSummary.budgetStartDate && transactionClass.date <= currentBudget.budgetSummary.budgetEndDate) {
-                //adding expenses to respective days
+                // adding expenses to respective days
                 isBudgetPercentageReached =
                     addExpenseToBudgetDays(currentBudget, transactionClass, expense, income)
 
@@ -218,7 +218,6 @@ interface TransactionDao {
                         spillOverDistributionLogicForBudget(currentBudget)
                     }
                 }
-
             }
         }
 
@@ -264,7 +263,7 @@ interface TransactionDao {
             }
             singleDay?.let { updateSingleDay(it) }
 
-            //This code is only for Notification usage database read only
+            // This code is only for Notification usage database read only
             val currentExpenseLocal =
                 (getCurrentBudget() ?: it).budgetAllDays.fold(BigDecimal.ZERO) { acc, i ->
                     acc + i.totalExpense
@@ -274,7 +273,7 @@ interface TransactionDao {
                 RoundingMode.HALF_UP
             ).multiply(it.budgetSummary.notificationForBudgetUsage.toDouble().toBigDecimal())
             if (effectivePercentageAmount < currentExpenseLocal) {
-                //you have only left 20% of your budget
+                // you have only left 20% of your budget
                 isBudgetPercentageReached = true
             }
         }
@@ -315,7 +314,7 @@ interface TransactionDao {
                         if (budgetDays[i].budgetAmount < it.budgetSummary.budgetAmountPerDay) it.budgetSummary.budgetAmountPerDay else budgetDays[i].budgetAmount
                     if (dayTotal < newValue) {
                         val remAmount = it.budgetSummary.totalBudgetAmount.minus(totalExpense)
-                        //val remAmount = newValue.minus(dayTotal)
+                        // val remAmount = newValue.minus(dayTotal)
                         val remainingDays = (budgetDays.size - (i + 1)).toBigDecimal()
                         if (remainingDays > BigDecimal.ZERO) {
                             val amountForEachDay =
@@ -367,7 +366,7 @@ interface TransactionDao {
 //                            val amountForEachDay =
 //                                remAmount.divide(remainingDays, RoundingMode.HALF_UP)
 
-                        //for (j in (i + 1) until budgetDays.size) {
+                        // for (j in (i + 1) until budgetDays.size) {
                         budgetDays[i + 1] = budgetDays[i + 1].copy(
                             budgetAmount = budgetDays[i].budgetAmount + remAmount
                         )
@@ -417,7 +416,7 @@ interface TransactionDao {
             val budgetDates =
                 currentBudget.budgetSummary.budgetStartDate..currentBudget.budgetSummary.budgetEndDate
             if (oldTransaction.date in budgetDates || transactionClass.date in budgetDates) {
-                //adding expenses to respective days
+                // adding expenses to respective days
                 addExpenseToBudgetDays(
                     currentBudget,
                     oldTransactionData.transaction,
@@ -438,7 +437,6 @@ interface TransactionDao {
                         spillOverDistributionLogicForBudget(currentBudget)
                     }
                 }
-
             }
         }
     }
@@ -466,7 +464,7 @@ interface TransactionDao {
         var currentBudget = getCurrentBudget()
         if (currentBudget != null) {
             if (transactionClass.date >= currentBudget.budgetSummary.budgetStartDate && transactionClass.date <= currentBudget.budgetSummary.budgetEndDate) {
-                //adding expenses to respective days
+                // adding expenses to respective days
 
                 addExpenseToBudgetDays(currentBudget, transactionClass, expense, income)
                 currentBudget = getCurrentBudget()
@@ -482,7 +480,6 @@ interface TransactionDao {
                         spillOverDistributionLogicForBudget(currentBudget)
                     }
                 }
-
             }
         }
     }
@@ -499,7 +496,7 @@ interface TransactionDao {
         var currentBudget = getCurrentBudget()
         if (currentBudget != null) {
             if (transactionClass.date >= currentBudget.budgetSummary.budgetStartDate && transactionClass.date <= currentBudget.budgetSummary.budgetEndDate) {
-                //adding expenses to respective days
+                // adding expenses to respective days
 
                 addExpenseToBudgetDays(currentBudget, transactionClass, expense, income)
                 currentBudget = getCurrentBudget()
@@ -515,7 +512,6 @@ interface TransactionDao {
                         spillOverDistributionLogicForBudget(currentBudget)
                     }
                 }
-
             }
         }
     }

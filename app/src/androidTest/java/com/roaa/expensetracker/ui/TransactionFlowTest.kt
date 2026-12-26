@@ -5,12 +5,12 @@ import androidx.compose.ui.test.isToggleable
 import com.roaa.expensetracker.redesign.data.day
 import com.roaa.expensetracker.redesign.ui.shortName
 import dagger.hilt.android.testing.HiltAndroidTest
-import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.YearMonth
 
 @HiltAndroidTest
 class TransactionFlowTest : AppTest() {

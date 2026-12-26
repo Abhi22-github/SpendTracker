@@ -1,10 +1,5 @@
 package com.roaa.expensetracker.redesign.screens
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.graphics.graphicsLayer
-import com.roaa.expensetracker.redesign.ui.part
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.KeyguardManager
@@ -19,6 +14,9 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -80,6 +79,7 @@ import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.bottomGap
 import com.roaa.expensetracker.redesign.ui.card
 import com.roaa.expensetracker.redesign.ui.palette
+import com.roaa.expensetracker.redesign.ui.part
 import com.roaa.expensetracker.redesign.ui.vibrateDone
 import com.roaa.expensetracker.redesign.ui.vibrateWrong
 import kotlinx.coroutines.delay
@@ -196,7 +196,8 @@ private fun PinPad(
             Txt(title, Modifier.padding(top = 16.dp).semantics { heading() }, 24, align = TextAlign.Center)
             if (sub != null) Txt(sub, Modifier.padding(top = 8.dp), weight = 500, color = palette.muted, align = TextAlign.Center)
             Row(
-                Modifier.padding(top = 24.dp, bottom = 16.dp).graphicsLayer { translationX = shake.value.dp.toPx() }.semantics { contentDescription = "${pin.length} of ${AppLock.PIN_LENGTH} digits" },
+                Modifier.padding(top = 24.dp, bottom = 16.dp).graphicsLayer { translationX = shake.value.dp.toPx() }
+                    .semantics { contentDescription = "${pin.length} of ${AppLock.PIN_LENGTH} digits" },
                 Arrangement.spacedBy(16.dp)
             ) {
                 repeat(AppLock.PIN_LENGTH) {

@@ -1,6 +1,5 @@
 package com.roaa.expensetracker.database
 
-
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -24,7 +23,6 @@ import com.roaa.expensetracker.redesign.data.RedesignDao
 import com.roaa.expensetracker.redesign.data.SavedSearch
 import com.roaa.expensetracker.redesign.data.ShopCategory
 import com.roaa.expensetracker.redesign.data.TransactionExtra
-
 
 @TypeConverters(RoomConverters::class)
 @Database(
@@ -59,7 +57,7 @@ abstract class AppDatabase : RoomDatabase() {
                 super.onCreate(db)
                 // this method is called when database is created
                 // and below line is to populate our data.
-                //expenses
+                // expenses
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Bills',1,26,'Expense',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('EMI',1,27,'Expense',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Education',1,20,'Expense',1) ")
@@ -72,7 +70,7 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Personal',1,28,'Expense',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Transportation',1,15,'Expense',1) ")
 
-                //income
+                // income
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Awards',1,29,'Income',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Coupons',1,30,'Income',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Refunds',1,22,'Income',1) ")
@@ -80,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Salary',1,32,'Income',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Other',1,99,'Income',1) ")
 
-                //payment method cash
+                // payment method cash
                 db.execSQL("INSERT INTO bank_accounts(initialAmount, currentAmount, bankName, accountAddedDate,accountAddedTimestamp, balanceLastUpdatedDate,balanceLastUpdatedTimeStamp,cardColorNumber,cardIconNumber,accountType,isActive) VALUES('0','0','Cash',20250101,1735689600000,20250101,1735689600000,1,25,'CASH',1) ")
             }
         }

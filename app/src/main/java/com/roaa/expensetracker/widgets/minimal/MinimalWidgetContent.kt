@@ -166,14 +166,14 @@ fun MinimalWidgetContent() {
 //            modifier = GlanceModifier.fillMaxWidth(),
 //            contentAlignment = Alignment.Center,
 //        ) {
-////            CanvasText(
-////                modifier = GlanceModifier.padding(top = 8.dp),
-////                text = "${size.width}x${size.height}", style = TextStyle(
-////                    color = GlanceTheme.colors.onSurfaceVariant,
-////                    fontWeight = FontWeight.Bold,
-////                    fontSize = 10.sp,
-////                )
-////            )
+// //            CanvasText(
+// //                modifier = GlanceModifier.padding(top = 8.dp),
+// //                text = "${size.width}x${size.height}", style = TextStyle(
+// //                    color = GlanceTheme.colors.onSurfaceVariant,
+// //                    fontWeight = FontWeight.Bold,
+// //                    fontSize = 10.sp,
+// //                )
+// //            )
 //        }
 //    }
 

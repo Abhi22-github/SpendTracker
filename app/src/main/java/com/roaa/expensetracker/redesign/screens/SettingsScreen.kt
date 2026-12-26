@@ -1,6 +1,5 @@
 package com.roaa.expensetracker.redesign.screens
 
-import com.roaa.expensetracker.redesign.ui.closeSheet
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -36,8 +35,8 @@ import com.roaa.expensetracker.redesign.Goals
 import com.roaa.expensetracker.redesign.LocalNav
 import com.roaa.expensetracker.redesign.PermMessages
 import com.roaa.expensetracker.redesign.data.AppData
-import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.redesign.data.READ_BANK_MESSAGES
+import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.redesign.data.day
 import com.roaa.expensetracker.redesign.data.toDateTime
 import com.roaa.expensetracker.redesign.system.REMIND_DAYS_BEFORE
@@ -58,6 +57,7 @@ import com.roaa.expensetracker.redesign.ui.SubScreen
 import com.roaa.expensetracker.redesign.ui.SwitchRow
 import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.card
+import com.roaa.expensetracker.redesign.ui.closeSheet
 import com.roaa.expensetracker.redesign.ui.dayMonth
 import com.roaa.expensetracker.redesign.ui.label
 import com.roaa.expensetracker.redesign.ui.palette

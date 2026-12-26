@@ -52,7 +52,11 @@ fun CategoryDetailScreen(data: AppData, route: CategoryDetail) {
             val isPast = status.daysLeft == 0
             val (title, amount) = when {
                 !isExpense -> "Received in $name" to list.sumOf { it.transaction.amount }
-                status.budget == null -> (if (period == data.period) "Spent this month" else (if (period.isMonth) "Spent in $name" else "Spent from ${period.start.dayMonth} to ${period.end.dayMonth}")) to status.spent
+                status.budget == null -> when {
+                    period == data.period -> "Spent this month"
+                    period.isMonth -> "Spent in $name"
+                    else -> "Spent from ${period.start.dayMonth} to ${period.end.dayMonth}"
+                } to status.spent
                 status.isOver -> "Over the limit by" to status.over
                 else -> (if (isPast) "Left at the end of $name" else "You can still spend") to status.left
             }

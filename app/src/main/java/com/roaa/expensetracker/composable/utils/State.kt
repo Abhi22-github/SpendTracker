@@ -45,9 +45,9 @@ enum class IconState(val number: Int, val drawableResId: Int) {
     ICON_31(31, R.drawable.ic_category_31),
     ICON_32(32, R.drawable.ic_category_32),
     ICON_99(99, R.drawable.ic_question_mark);
-//    ICON_ELEVEN(11, R.drawable.ic_category_11),
-//    ICON_TWELVE(12, R.drawable.ic_category_12);
 
+    //    ICON_ELEVEN(11, R.drawable.ic_category_11),
+//    ICON_TWELVE(12, R.drawable.ic_category_12);
 
     companion object {
         /** Returns the drawable for icon [number], or the first category icon when it is unknown. */
@@ -70,8 +70,6 @@ enum class ColorState(val number: Int, val color: Color) {
     COLOR_6(6, color6),
     COLOR_7(7, color7),
     COLOR_8(8, color8);
-
-
 
     companion object {
         /** Returns the color for [number], or null when it is unknown. */

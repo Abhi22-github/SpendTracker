@@ -1,11 +1,5 @@
 package com.roaa.expensetracker.redesign.screens
 
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.stateDescription
-import com.roaa.expensetracker.redesign.ui.Chip
-import com.roaa.expensetracker.utilities.Constants.INCOME
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,12 +13,16 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.roaa.expensetracker.redesign.AppModel
 import com.roaa.expensetracker.redesign.EditCategory
@@ -37,6 +35,7 @@ import com.roaa.expensetracker.redesign.ui.Amount
 import com.roaa.expensetracker.redesign.ui.BigButton
 import com.roaa.expensetracker.redesign.ui.ButtonKind
 import com.roaa.expensetracker.redesign.ui.CategorySheet
+import com.roaa.expensetracker.redesign.ui.Chip
 import com.roaa.expensetracker.redesign.ui.EmptyState
 import com.roaa.expensetracker.redesign.ui.IconTile
 import com.roaa.expensetracker.redesign.ui.Lucide
@@ -48,6 +47,7 @@ import com.roaa.expensetracker.redesign.ui.Txt
 import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
+import com.roaa.expensetracker.utilities.Constants.INCOME
 
 /** Payments found in bank messages. Nothing counts until it is added here. */
 @Composable

@@ -6,8 +6,6 @@ import com.roaa.expensetracker.redesign.data.AppDataSource
 import com.roaa.expensetracker.redesign.logic.findPayment
 import com.roaa.expensetracker.redesign.system.Notifier
 import dagger.hilt.android.testing.HiltAndroidTest
-import java.time.Instant
-import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -15,6 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
+import javax.inject.Inject
 
 @HiltAndroidTest
 class BankMessageFlowTest : AppTest() {

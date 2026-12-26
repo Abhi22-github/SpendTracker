@@ -9,9 +9,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
-import androidx.test.rule.GrantPermissionRule
 import com.roaa.expensetracker.activity.ComposeMainActivity
 import com.roaa.expensetracker.composable.ThemeMode
 import com.roaa.expensetracker.database.AppDatabase
@@ -19,13 +19,13 @@ import com.roaa.expensetracker.model.BankAccountsClass
 import com.roaa.expensetracker.model.TransactionClass
 import com.roaa.expensetracker.redesign.data.AppActions
 import com.roaa.expensetracker.redesign.data.BILL_REMINDERS
-import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.redesign.data.INSIGHTS_SIDE
 import com.roaa.expensetracker.redesign.data.LAST_INCOME_ACCOUNT
 import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import com.roaa.expensetracker.redesign.data.MonthlyBudget
 import com.roaa.expensetracker.redesign.data.OLD_BUDGET_CONVERTED
 import com.roaa.expensetracker.redesign.data.READ_BANK_MESSAGES
+import com.roaa.expensetracker.redesign.data.SUGGEST_CATEGORY
 import com.roaa.expensetracker.redesign.logic.key
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import com.roaa.expensetracker.utilities.preferenceManger.*

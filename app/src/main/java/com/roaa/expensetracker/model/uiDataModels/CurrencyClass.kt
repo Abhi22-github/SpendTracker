@@ -14,15 +14,15 @@ import java.io.OutputStream
 data class CurrencyClass(
     val countryName: String,
     val currencyCode: String,
-    val currencyDisplayName:String,
+    val currencyDisplayName: String,
     val currencySymbol: String,
     val flag: String
 )
 
 object CurrencyClassSerializer : androidx.datastore.core.Serializer<CurrencyClass> {
-     override  val defaultValue = defaultCurrency
+    override val defaultValue = defaultCurrency
 
-     override suspend fun readFrom(input: InputStream): CurrencyClass {
+    override suspend fun readFrom(input: InputStream): CurrencyClass {
         try {
             return Json.decodeFromString(
                 CurrencyClass.serializer(), input.readBytes().decodeToString()
@@ -32,7 +32,7 @@ object CurrencyClassSerializer : androidx.datastore.core.Serializer<CurrencyClas
         }
     }
 
-     override suspend fun writeTo(t: CurrencyClass, output: OutputStream) {
+    override suspend fun writeTo(t: CurrencyClass, output: OutputStream) {
         withContext(Dispatchers.IO) {
             output.write(
                 Json.encodeToString(CurrencyClass.serializer(), t)

@@ -1,15 +1,12 @@
 package com.roaa.expensetracker.redesign
 
-import android.database.SQLException
-import com.roaa.expensetracker.model.CategoryClass
-import com.roaa.expensetracker.redesign.system.CategorySuggester
-import java.time.LocalDate
-import kotlinx.coroutines.async
 import android.content.Context
+import android.database.SQLException
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.roaa.expensetracker.composable.ThemeMode
+import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.model.uiDataModels.CurrencyClass
 import com.roaa.expensetracker.redesign.data.AppActions
 import com.roaa.expensetracker.redesign.data.AppData
@@ -19,6 +16,7 @@ import com.roaa.expensetracker.redesign.data.MONTH_START_DAY
 import com.roaa.expensetracker.redesign.logic.Money
 import com.roaa.expensetracker.redesign.system.AppLock
 import com.roaa.expensetracker.redesign.system.Backup
+import com.roaa.expensetracker.redesign.system.CategorySuggester
 import com.roaa.expensetracker.redesign.system.Notifier
 import com.roaa.expensetracker.redesign.system.deleteUnusedReceipts
 import com.roaa.expensetracker.utilities.preferenceManger.IS_ONBOARDING_COMPLETED
@@ -26,6 +24,7 @@ import com.roaa.expensetracker.utilities.preferenceManger.PreferenceManager
 import com.roaa.expensetracker.utilities.preferenceManger.THEME_MODE
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +35,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import javax.inject.Inject

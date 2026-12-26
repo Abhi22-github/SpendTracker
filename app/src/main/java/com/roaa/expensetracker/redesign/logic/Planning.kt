@@ -59,4 +59,5 @@ fun budgetPresets(currencyCode: String): List<BigDecimal> = when (currencyCode) 
 
 /** Two small amounts to pick from when money is moved to a goal. */
 fun shortcutAmounts(currencyCode: String): List<BigDecimal> =
-    if (currencyCode == "INR") listOf(1_000.toBigDecimal(), 5_000.toBigDecimal()) else budgetPresets(currencyCode).first().let { listOf(it / 20.toBigDecimal(), it / 4.toBigDecimal()) }
+    if (currencyCode == "INR") listOf(1_000.toBigDecimal(), 5_000.toBigDecimal()) else
+        budgetPresets(currencyCode).first().let { listOf(it / 20.toBigDecimal(), it / 4.toBigDecimal()) }

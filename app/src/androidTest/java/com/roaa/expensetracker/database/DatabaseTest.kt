@@ -10,11 +10,11 @@ import com.roaa.expensetracker.model.BudgetDayModelClass
 import com.roaa.expensetracker.model.BudgetModelClass
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.model.TransactionClass
+import com.roaa.expensetracker.utilities.Constants.CASH
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import com.roaa.expensetracker.utilities.Constants.INCOME
 import com.roaa.expensetracker.utilities.Constants.PRIMARY
 import com.roaa.expensetracker.utilities.toLong
-import com.roaa.expensetracker.utilities.Constants.CASH
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

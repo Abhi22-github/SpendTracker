@@ -42,8 +42,7 @@ interface BankAccountDao {
     @get:Query("SELECT * FROM bank_accounts WHERE accountType != 'CASH' AND isActive == 1")
     val allBankAccountsClassExceptCash: Flow<List<BankAccountsClass>>
 
-
-    //Transaction Supporting
+    // Transaction Supporting
     /** Returns the total for [date] (yyyyMMdd) and [type], or null when there are no transactions. */
     @Query("SELECT SUM(amount) FROM transaction_table where date = :date and type = :type")
     suspend fun getTotalAmountForDate(date: Long, type: String): BigDecimal?
@@ -52,8 +51,7 @@ interface BankAccountDao {
     @Insert
     suspend fun insert(bankAmountCorrectionsClass: BankAmountCorrectionsClass): Long
 
-
-    //Transactions
+    // Transactions
     /** Inserts an account and records its opening balance as a correction. */
     @Transaction
     suspend fun insertWithDailyBalance(bankAccountsClass: BankAccountsClass) {
@@ -88,7 +86,4 @@ interface BankAccountDao {
         )
         insert(dailyBalance)
     }
-
-
-
 }

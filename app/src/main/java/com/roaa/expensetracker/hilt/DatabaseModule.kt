@@ -19,7 +19,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-
 @Module
 @InstallIn(SingletonComponent::class)
 class DatabaseModule() {
@@ -32,7 +31,7 @@ class DatabaseModule() {
             context.applicationContext, AppDatabase::class.java, "appdatabase"
         )
             .addCallback(prePopulateData)
-            //.createFromAsset("database/database.db")
+            // .createFromAsset("database/database.db")
             .addMigrations(MIGRATION_1_2, MIGRATION_2_5)
             // Only development builds from before the first release used these versions
             .fallbackToDestructiveMigrationFrom(true, 3, 4)
@@ -73,7 +72,6 @@ class DatabaseModule() {
     fun provideBudgetDao(database: AppDatabase): BudgetDao {
         return database.budgetDao()
     }
-
 
     /** Provides access to budget days. */
     @Provides

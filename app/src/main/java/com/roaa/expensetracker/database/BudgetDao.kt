@@ -21,7 +21,7 @@ import java.time.LocalDate
 
 @Dao
 interface BudgetDao {
-    //Normal
+    // Normal
     /** Inserts a budget, replacing one with the same id, and returns its id. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(budgetModelClass: BudgetModelClass): Long
@@ -59,7 +59,7 @@ interface BudgetDao {
     @Query("SELECT * FROM budget_table WHERE isActive = 1")
     fun getCurrentBudgetWithoutFlow(): BudgetWithDayDetails?
 
-    //Relations
+    // Relations
 
     @Transaction
     @Query("SELECT * FROM budget_table WHERE isActive = 1")
@@ -69,7 +69,6 @@ interface BudgetDao {
     @Transaction
     @Query("SELECT * FROM budget_table WHERE budgetId == :budgetId ")
     fun getBudgetWithDays(budgetId: Long): Flow<BudgetWithDayDetails?>
-
 
     // Transaction Supporting
 
@@ -98,7 +97,7 @@ interface BudgetDao {
         newBudgetAmount: BigDecimal
     )
 
-    //Transactions
+    // Transactions
     /**
      * Saves a budget with one day per date, counting what was already spent, and applies its distribution
      * method.
@@ -170,7 +169,6 @@ interface BudgetDao {
         // Find dates to update (present in both lists, but we may need to update them)
         val datesToUpdate = validDatesListFromPreviousBudget.filter { it.date in newDatesSet }
 
-
         datesToRemove.forEach {
             removeDays(it)
         }
@@ -237,7 +235,7 @@ interface BudgetDao {
                         if (budgetDays[i].budgetAmount < it.budgetSummary.budgetAmountPerDay) it.budgetSummary.budgetAmountPerDay else budgetDays[i].budgetAmount
                     if (dayTotal < newValue) {
                         val remAmount = it.budgetSummary.totalBudgetAmount.minus(totalExpense)
-                        //val remAmount = newValue.minus(dayTotal)
+                        // val remAmount = newValue.minus(dayTotal)
                         val remainingDays = (budgetDays.size - (i + 1)).toBigDecimal()
                         if (remainingDays > BigDecimal.ZERO) {
                             val amountForEachDay =
@@ -289,13 +287,13 @@ interface BudgetDao {
 //                            val amountForEachDay =
 //                                remAmount.divide(remainingDays, RoundingMode.HALF_UP)
 
-                        //for (j in (i + 1) until budgetDays.size) {
+                        // for (j in (i + 1) until budgetDays.size) {
                         budgetDays[i + 1] = budgetDays[i + 1].copy(
                             budgetAmount = budgetDays[i].budgetAmount + remAmount
                         )
                         // }
                     }
-                }else{
+                } else {
                     for (j in (i + 1) until budgetDays.size) {
                         budgetDays[j] = budgetDays[j].copy(
                             budgetAmount = it.budgetSummary.budgetAmountPerDay
@@ -315,5 +313,3 @@ interface BudgetDao {
         }
     }
 }
-
-

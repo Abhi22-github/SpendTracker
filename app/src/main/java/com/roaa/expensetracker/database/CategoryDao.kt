@@ -40,7 +40,7 @@ interface CategoryDao {
     @get:Query("SELECT * FROM category_table ORDER BY categoryName DESC")
     val allCategory: Flow<List<CategoryClass>>
 
-    //Transaction Supporting
+    // Transaction Supporting
     /** Returns the transactions of a category. */
     @Query("SELECT * FROM transaction_table where categoryId == :categoryId")
     fun getTransactionListForCategoryId(categoryId: Long): List<TransactionClass>
@@ -49,7 +49,7 @@ interface CategoryDao {
     @Update
     suspend fun update(transactionClass: TransactionClass)
 
-    //Transactions
+    // Transactions
     /** Moves the transactions of [firstCategory] to [secondCategory], then deletes the first category. */
     @Transaction
     suspend fun migrateTransactionToAnotherCategoryAndDeleteIt(
@@ -64,5 +64,4 @@ interface CategoryDao {
         }
         delete(firstCategory)
     }
-
 }

@@ -13,8 +13,8 @@ data class BudgetModelClass(
     val budgetTotalDays: Long,
     val budgetStartDate: Long,
     val budgetEndDate: Long,
-    val restDistributionType:Int,
-    val notificationForBudgetUsage:BigDecimal,
+    val restDistributionType: Int,
+    val notificationForBudgetUsage: BigDecimal,
     var isActive: Boolean
 
 )

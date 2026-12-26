@@ -77,9 +77,9 @@ import com.roaa.expensetracker.redesign.ui.money
 import com.roaa.expensetracker.redesign.ui.palette
 import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import com.roaa.expensetracker.utilities.Constants.INCOME
+import kotlinx.coroutines.delay
 import java.math.BigDecimal
 import java.math.RoundingMode
-import kotlinx.coroutines.delay
 
 private enum class Filter { Months, Type, Amount, Account, Category }
 
@@ -188,7 +188,7 @@ private fun AppData.find(search: SavedSearch): List<TransactionWithDetails> {
             (search.accountId == null || t.bankAccountId == search.accountId) &&
             (search.categoryId == null || t.categoryId == search.categoryId) &&
             (search.text.isEmpty() || t.note.contains(search.text, true) || it.category.categoryName.contains(search.text, true) ||
-                number != null && t.amount.compareTo(number) == 0)
+                (number != null && t.amount.compareTo(number) == 0))
     }
 }
 

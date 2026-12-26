@@ -2,8 +2,8 @@ package com.roaa.expensetracker
 
 import com.roaa.expensetracker.model.BankAccountsClass
 import com.roaa.expensetracker.model.TransactionClass
-import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import com.roaa.expensetracker.utilities.Constants.CASH
+import com.roaa.expensetracker.utilities.Constants.EXPENSE
 import org.junit.Assert.assertEquals
 import java.math.BigDecimal
 
