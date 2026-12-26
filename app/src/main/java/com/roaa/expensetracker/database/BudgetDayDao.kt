@@ -11,24 +11,28 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BudgetDayDao {
+    /** Inserts a budget day, replacing one with the same id. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(budgetDayModelClass: BudgetDayModelClass)
 
+    /** Deletes a budget day. */
     @Delete
     suspend fun delete(budgetDayModelClass: BudgetDayModelClass)
 
+    /** Updates a budget day. */
     @Update
     suspend fun update(budgetDayModelClass: BudgetDayModelClass)
 
+    /** Deletes the days of every budget. */
     @Query("DELETE FROM budget_day_table")
     suspend fun deleteAllBudgetDays()
 
+    /** Observes the budget days from [startDate] to [endDate] (yyyyMMdd), both included. */
     @Query("SELECT * FROM budget_day_table WHERE date BETWEEN :startDate AND :endDate ORDER BY budgetId DESC")
     fun budgetSpecificDays(startDate: Long, endDate: Long): Flow<List<BudgetDayModelClass>>
 
     @get:Query("SELECT * FROM budget_day_table ORDER BY budgetId DESC")
     val allDays: Flow<List<BudgetDayModelClass>>
 
-    //Transaction Supporting
-    
+    // Transaction Supporting
 }

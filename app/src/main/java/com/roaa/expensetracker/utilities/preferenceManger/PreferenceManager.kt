@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-
 val Context.dataStore by preferencesDataStore(name = PREFERENCES_NAME)
 val Context.dataStoreBank by dataStore("bank_file.json", serializer = BankAccountsSerializer)
 val Context.dataStoreCurrency by dataStore(
@@ -28,16 +27,18 @@ class PreferenceManager @Inject constructor(@ApplicationContext val context: Con
     private val dataStoreBank = context.dataStoreBank
     private val dataStoreCurrency = context.dataStoreCurrency
 
-    // Save float value
+    /** Saves a decimal value. */
     suspend fun saveFloatValue(value: Float, key: Preferences.Key<Float>) {
         dataStore.edit { preferences ->
             preferences[key] = value
         }
     }
 
+    /** Observes the primary bank account. */
     fun getPrimaryBankAccount(): Flow<BankAccountsClass> =
         context.dataStoreBank.data
 
+    /** Saves the primary bank account. */
     suspend fun setPrimaryBankAccount(bankAccountsClass: BankAccountsClass) {
         context.dataStoreBank.updateData {
             it.copy(
@@ -52,7 +53,7 @@ class PreferenceManager @Inject constructor(@ApplicationContext val context: Con
         }
     }
 
-    // Retrieve float value
+    /** Observes a decimal value. The default is 1. */
     fun getFloatValue(key: Preferences.Key<Float>): Flow<Float> {
         return context.dataStore.data
             .map { preferences ->
@@ -60,29 +61,29 @@ class PreferenceManager @Inject constructor(@ApplicationContext val context: Con
             }
     }
 
-    //save Boolean value
+    /** Saves a true/false value. */
     suspend fun saveBooleanValue(value: Boolean, key: Preferences.Key<Boolean>) {
         dataStore.edit { preferences ->
             preferences[key] = value
         }
     }
 
-    // Retrieve Boolean value
-    fun getBooleanValue(key: Preferences.Key<Boolean>): Flow<Boolean> {
+    /** Observes a true/false value. */
+    fun getBooleanValue(key: Preferences.Key<Boolean>, default: Boolean = false): Flow<Boolean> {
         return context.dataStore.data
             .map { preferences ->
-                preferences[key] ?: false
+                preferences[key] ?: default
             }
     }
 
-    //save Boolean value
+    /** Saves a text value. */
     suspend fun saveStringValue(value: String, key: Preferences.Key<String>) {
         dataStore.edit { preferences ->
             preferences[key] = value
         }
     }
 
-    // Retrieve Boolean value
+    /** Observes a text value. The default is empty. */
     fun getStringValue(key: Preferences.Key<String>): Flow<String> {
         return context.dataStore.data
             .map { preferences ->
@@ -90,14 +91,14 @@ class PreferenceManager @Inject constructor(@ApplicationContext val context: Con
             }
     }
 
-    //save Long value
+    /** Saves a whole number. */
     suspend fun saveLongValue(value: Long, key: Preferences.Key<Long>) {
         dataStore.edit { preferences ->
             preferences[key] = value
         }
     }
 
-    // Retrieve Long value
+    /** Observes a whole number. The default is 0. */
     fun getLongValue(key: Preferences.Key<Long>): Flow<Long> {
         return context.dataStore.data
             .map { preferences ->
@@ -105,14 +106,14 @@ class PreferenceManager @Inject constructor(@ApplicationContext val context: Con
             }
     }
 
-    // Save Theme value
+    /** Saves the theme mode. */
     suspend fun saveThemeValue(value: String, key: Preferences.Key<String>) {
         dataStore.edit { preferences ->
             preferences[key] = value
         }
     }
 
-    // Retrieve Theme value
+    /** Observes the theme mode. The default follows the system. */
     fun getThemeValue(key: Preferences.Key<String>): Flow<String> {
         return context.dataStore.data
             .map { preferences ->
@@ -120,9 +121,11 @@ class PreferenceManager @Inject constructor(@ApplicationContext val context: Con
             }
     }
 
+    /** Observes the chosen currency. */
     fun getCurrency(): Flow<CurrencyClass> =
         dataStoreCurrency.data
 
+    /** Saves the chosen currency. */
     suspend fun setCurrency(currencyClass: CurrencyClass) {
         dataStoreCurrency.updateData {
             it.copy(

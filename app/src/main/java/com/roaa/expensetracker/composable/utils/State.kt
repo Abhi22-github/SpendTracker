@@ -10,9 +10,6 @@ import com.roaa.expensetracker.composable.color5
 import com.roaa.expensetracker.composable.color6
 import com.roaa.expensetracker.composable.color7
 import com.roaa.expensetracker.composable.color8
-import com.roaa.expensetracker.composable.utils.ColorState.values
-import com.roaa.expensetracker.composable.utils.IconState.values
-import com.roaa.expensetracker.composable.utils.IconStateForType.values
 
 enum class IconState(val number: Int, val drawableResId: Int) {
     ICON_1(1, R.drawable.ic_category_1),
@@ -48,26 +45,14 @@ enum class IconState(val number: Int, val drawableResId: Int) {
     ICON_31(31, R.drawable.ic_category_31),
     ICON_32(32, R.drawable.ic_category_32),
     ICON_99(99, R.drawable.ic_question_mark);
-//    ICON_ELEVEN(11, R.drawable.ic_category_11),
+
+    //    ICON_ELEVEN(11, R.drawable.ic_category_11),
 //    ICON_TWELVE(12, R.drawable.ic_category_12);
 
-
     companion object {
-        // This function maps a number to the corresponding Icon enum constant
+        /** Returns the drawable for icon [number], or the first category icon when it is unknown. */
         fun fromNumber(number: Int): Int {
             return values().firstOrNull { it.number == number }?.drawableResId ?: R.drawable.ic_category_1
-        }
-    }
-}
-
-enum class IconStateForType(val number: Int, val drawableResId: Int) {
-    ICON_ONE(1, R.drawable.icon_expense),
-    ICON_TWO(2, R.drawable.icon_income);
-
-    companion object {
-        // This function maps a number to the corresponding Icon enum constant
-        fun fromNumber(number: Int): Int? {
-            return values().firstOrNull { it.number == number }?.drawableResId
         }
     }
 }
@@ -86,13 +71,12 @@ enum class ColorState(val number: Int, val color: Color) {
     COLOR_7(7, color7),
     COLOR_8(8, color8);
 
-
-
     companion object {
-        // This function maps a number to the corresponding Icon enum constant
+        /** Returns the color for [number], or null when it is unknown. */
         fun fromNumber(number: Int): Color? {
             return values().firstOrNull { it.number == number }?.color
         }
+        /** Returns the number of [color], or 1 when it is unknown. */
         fun fromColor(color: Color): Int {
             return values().firstOrNull { it.color == color }?.number ?: 1
         }

@@ -4,6 +4,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application
         android:name=".App"
@@ -21,6 +25,7 @@
         <activity
             android:name=".activity.ComposeMainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.ExpenseTracker.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -41,6 +46,33 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info"/>
         </receiver>
+
+        <receiver
+            android:name=".redesign.system.BillActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".redesign.system.PendingActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".redesign.system.BankMessageReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

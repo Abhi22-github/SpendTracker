@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 
+/** Locks the screen to [orientation] while this composable is shown, then restores the earlier setting. */
 @Composable
 fun lockScreenOrientation(orientation: Int) {
     val context = LocalContext.current
@@ -21,6 +22,7 @@ fun lockScreenOrientation(orientation: Int) {
     }
 }
 
+/** Returns the activity this context belongs to, or null when there is none. */
 fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

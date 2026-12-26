@@ -1,6 +1,5 @@
 package com.roaa.expensetracker.database
 
-
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -12,24 +11,44 @@ import com.roaa.expensetracker.model.BudgetDayModelClass
 import com.roaa.expensetracker.model.BudgetModelClass
 import com.roaa.expensetracker.model.CategoryClass
 import com.roaa.expensetracker.model.TransactionClass
-
+import com.roaa.expensetracker.redesign.data.AccountExtra
+import com.roaa.expensetracker.redesign.data.Bill
+import com.roaa.expensetracker.redesign.data.CategoryLimit
+import com.roaa.expensetracker.redesign.data.CategoryOrder
+import com.roaa.expensetracker.redesign.data.Goal
+import com.roaa.expensetracker.redesign.data.GoalContribution
+import com.roaa.expensetracker.redesign.data.MonthlyBudget
+import com.roaa.expensetracker.redesign.data.PendingExpense
+import com.roaa.expensetracker.redesign.data.RedesignDao
+import com.roaa.expensetracker.redesign.data.SavedSearch
+import com.roaa.expensetracker.redesign.data.ShopCategory
+import com.roaa.expensetracker.redesign.data.TransactionExtra
 
 @TypeConverters(RoomConverters::class)
 @Database(
-    entities = [TransactionClass::class, CategoryClass::class, BankAccountsClass::class, BudgetModelClass::class, BudgetDayModelClass::class, BankAmountCorrectionsClass::class],
-    version = 2,
+    entities = [TransactionClass::class, CategoryClass::class, BankAccountsClass::class, BudgetModelClass::class, BudgetDayModelClass::class, BankAmountCorrectionsClass::class,
+        MonthlyBudget::class, CategoryLimit::class, CategoryOrder::class, AccountExtra::class, TransactionExtra::class, Bill::class,
+        Goal::class, GoalContribution::class, PendingExpense::class, ShopCategory::class, SavedSearch::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
 
     // below line is to create
-    // abstract variable for dao.
+    /** Access to transactions. */
     abstract fun transactionDao(): TransactionDao
+    /** Access to categories. */
     abstract fun categoryDao(): CategoryDao
+    /** Access to bank accounts. */
     abstract fun bankAccountsDao(): BankAccountDao
+    /** Access to budgets. */
     abstract fun budgetDao(): BudgetDao
+    /** Access to the days of each budget. */
     abstract fun budgetDayDao(): BudgetDayDao
+    /** Access to the bank balance corrections. */
     abstract fun dailyBalanceDao(): BankAccountCorrectionsDao
+    /** Access to the monthly budgets, bills, goals and other data of the redesign. */
+    abstract fun redesignDao(): RedesignDao
 
     companion object {
         // below line is to create a callback for our room database.
@@ -38,7 +57,7 @@ abstract class AppDatabase : RoomDatabase() {
                 super.onCreate(db)
                 // this method is called when database is created
                 // and below line is to populate our data.
-                //expenses
+                // expenses
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Bills',1,26,'Expense',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('EMI',1,27,'Expense',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Education',1,20,'Expense',1) ")
@@ -51,7 +70,7 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Personal',1,28,'Expense',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Transportation',1,15,'Expense',1) ")
 
-                //income
+                // income
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Awards',1,29,'Income',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Coupons',1,30,'Income',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Refunds',1,22,'Income',1) ")
@@ -59,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Salary',1,32,'Income',1) ")
                 db.execSQL("INSERT INTO category_table(categoryName, categoryColorNumber, categoryIconNumber, categoryType,isActive) VALUES('Other',1,99,'Income',1) ")
 
-                //payment method cash
+                // payment method cash
                 db.execSQL("INSERT INTO bank_accounts(initialAmount, currentAmount, bankName, accountAddedDate,accountAddedTimestamp, balanceLastUpdatedDate,balanceLastUpdatedTimeStamp,cardColorNumber,cardIconNumber,accountType,isActive) VALUES('0','0','Cash',20250101,1735689600000,20250101,1735689600000,1,25,'CASH',1) ")
             }
         }
