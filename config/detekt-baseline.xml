@@ -1,0 +1,35 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ConstructorParameterNaming:TransactionWithDetails.kt$TransactionWithDetails$@Relation( parentColumn = "bankAccountId", entityColumn = "bankAccountId" ) val BankAccount: BankAccountsClass</ID>
+    <ID>CyclomaticComplexMethod:BankMessage.kt$fun findPayment(message: String, currencyCode: String, currencySymbol: String): BankPayment?</ID>
+    <ID>CyclomaticComplexMethod:SearchScreen.kt$private fun AppData.find(search: SavedSearch): List&lt;TransactionWithDetails&gt;</ID>
+    <ID>EmptyDefaultConstructor:DatabaseModule.kt$DatabaseModule$()</ID>
+    <ID>ForEachOnRange:AccountScreens.kt$1..COLORS</ID>
+    <ID>ForEachOnRange:Calendar.kt$(1..12).chunked(3)</ID>
+    <ID>ForEachOnRange:Charts.kt$((0 until period.days step 7).filter { it &lt; period.days - 3 } + (period.days - 1)).reversed()</ID>
+    <ID>ForEachOnRange:Pickers.kt$0L..6L</ID>
+    <ID>ForEachOnRange:StartScreens.kt$1..STEPS</ID>
+    <ID>InvalidPackageDeclaration:MinimalWidget.kt$package com.roaa.expensetracker.widget.minimal</ID>
+    <ID>InvalidPackageDeclaration:MinimalWidgetContent.kt$package com.roaa.expensetracker.widget.minimal</ID>
+    <ID>InvalidPackageDeclaration:MinimalWidgetReceiver.kt$package com.roaa.expensetracker.widget.minimal</ID>
+    <ID>LongParameterList:AppActions.kt$AppActions$( old: BankAccountsClass?, name: String, balance: BigDecimal?, color: Int, digits: String, match: Boolean )</ID>
+    <ID>LongParameterList:AppActions.kt$AppActions$( type: String, amount: BigDecimal, name: String, at: LocalDateTime, categoryId: Long, accountId: Long, billId: Long? = null, )</ID>
+    <ID>LongParameterList:AppModel.kt$AppModel$( private val source: AppDataSource, val actions: AppActions, private val prefs: PreferenceManager, val lock: AppLock, val backup: Backup, private val suggester: CategorySuggester, private val notifier: Notifier, @ApplicationContext private val context: Context, )</ID>
+    <ID>NestedBlockDepth:BudgetDao.kt$BudgetDao$suspend fun evenDistributionLogicForBudget(currentBudget: BudgetWithDayDetails?)</ID>
+    <ID>NestedBlockDepth:BudgetDao.kt$BudgetDao$suspend fun spillOverDistributionLogicForBudget(currentBudget: BudgetWithDayDetails?)</ID>
+    <ID>NestedBlockDepth:TransactionDao.kt$TransactionDao$suspend fun evenDistributionLogicForBudget(currentBudget: BudgetWithDayDetails?)</ID>
+    <ID>NestedBlockDepth:TransactionDao.kt$TransactionDao$suspend fun spillOverDistributionLogicForBudget(currentBudget: BudgetWithDayDetails?)</ID>
+    <ID>ReturnCount:AppActions.kt$AppActions$suspend fun moveLeftover(data: AppData)</ID>
+    <ID>ReturnCount:BankMessage.kt$fun findPayment(message: String, currencyCode: String, currencySymbol: String): BankPayment?</ID>
+    <ID>ReturnCount:BankMessages.kt$BankMessageReceiver$override fun onReceive(context: Context, intent: Intent)</ID>
+    <ID>ReturnCount:BankMessages.kt$BankMessageReceiver$private suspend fun read(text: String)</ID>
+    <ID>ReturnCount:BankMessages.kt$PendingActionReceiver$private suspend fun add(id: Long, accountId: Long)</ID>
+    <ID>ReturnCount:NoteCategory.kt$fun &lt;T&gt; categoryOfPastNotes(note: String, past: List&lt;Pair&lt;String, T&gt;&gt;): T?</ID>
+    <ID>SwallowedException:AppUtility.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppUtility.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CategorySuggester.kt$GeminiNano$e: Exception</ID>
+    <ID>UnusedPrivateProperty:MinimalWidgetContent.kt$val prefs = currentState&lt;Preferences&gt;()</ID>
+  </CurrentIssues>
+</SmellBaseline>

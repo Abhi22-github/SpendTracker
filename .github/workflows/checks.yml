@@ -1,0 +1,106 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KTLINT_VERSION: 2.0.0
+  KTLINT_SHA256: 863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
+  DETEKT_VERSION: 1.23.8
+  DETEKT_SHA256: 2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1
+  CLOC_VERSION: "2.12"
+  CLOC_SHA256: 621592d34f835ef178115a1643f15ebc8e73ec1d47b5484c46376fc15b78f03e
+
+jobs:
+  # Stage 1
+  ktlint:
+    name: 1. ktlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Download ktlint
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/ktlint" "https://github.com/pinterest/ktlint/releases/download/$KTLINT_VERSION/ktlint"
+          echo "$KTLINT_SHA256  $RUNNER_TEMP/ktlint" | sha256sum -c
+      - name: Check the format
+        run: java -jar "$RUNNER_TEMP/ktlint" "app/src/**/*.kt" "*.kts" "app/*.kts"
+
+  detekt:
+    name: 1. detekt
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Download detekt
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/detekt.jar" "https://github.com/detekt/detekt/releases/download/v$DETEKT_VERSION/detekt-cli-$DETEKT_VERSION-all.jar"
+          echo "$DETEKT_SHA256  $RUNNER_TEMP/detekt.jar" | sha256sum -c
+      - name: Look for problems in the code
+        run: >
+          java -jar "$RUNNER_TEMP/detekt.jar" --input app/src --build-upon-default-config
+          --config config/detekt.yml --baseline config/detekt-baseline.xml
+
+  # Stage 2
+  lines:
+    name: 2. Line count
+    needs: [ktlint, detekt]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.count.outputs.code }}
+      comments: ${{ steps.count.outputs.comments }}
+      tests: ${{ steps.count.outputs.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download cloc
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/cloc.pl" "https://github.com/AlDanial/cloc/releases/download/v$CLOC_VERSION/cloc-$CLOC_VERSION.pl"
+          echo "$CLOC_SHA256  $RUNNER_TEMP/cloc.pl" | sha256sum -c
+      - id: count
+        name: Count code, comments and tests
+        run: .github/scripts/count_lines.sh "$RUNNER_TEMP/cloc.pl"
+
+  # Stage 3, also after a failure so that the map shows where it stopped
+  mindmap:
+    name: 3. Mind map
+    needs: [ktlint, detekt, lines]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Draw the stages
+        env:
+          KTLINT: ${{ needs.ktlint.result }}
+          DETEKT: ${{ needs.detekt.result }}
+          LINES_RESULT: ${{ needs.lines.result }}
+          CODE: ${{ needs.lines.outputs.code }}
+          COMMENTS: ${{ needs.lines.outputs.comments }}
+          TESTS: ${{ needs.lines.outputs.tests }}
+        run: .github/scripts/mindmap.sh
